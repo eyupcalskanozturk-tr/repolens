@@ -1,0 +1,630 @@
+/* ==========================================================================
+   RepoLens — GitHub'a enjekte edilen stiller
+   Renkler GitHub'ın Primer değişkenlerinden gelir: açık/koyu tema otomatik uyar.
+   ========================================================================== */
+
+:root {
+  --rl-gold: #f5c542;
+  --rl-gold-strong: #e0a91b;
+  --rl-gold-ink: #1a1405;
+  --rl-gold-soft: rgba(245, 197, 66, 0.14);
+  --rl-gold-line: rgba(245, 197, 66, 0.45);
+  --rl-bg: var(--bgColor-default, #ffffff);
+  --rl-bg-muted: var(--bgColor-muted, #f6f8fa);
+  --rl-fg: var(--fgColor-default, #1f2328);
+  --rl-fg-muted: var(--fgColor-muted, #59636e);
+  --rl-border: var(--borderColor-default, #d1d9e0);
+  --rl-hover: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12));
+  --rl-accent: var(--fgColor-accent, #0969da);
+  --rl-font: var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
+  --rl-tree-w: 300px;
+}
+
+.rl-icon {
+  flex: none;
+  display: inline-block;
+  vertical-align: text-bottom;
+}
+
+/* ① Rozetler ---------------------------------------------------------------- */
+
+.rl-badges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 16px;
+  padding: 8px;
+  border: 1px dashed var(--rl-gold-line);
+  border-radius: 10px;
+  background: var(--rl-gold-soft);
+}
+
+.rl-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--rl-gold-line);
+  border-radius: 999px;
+  background: var(--rl-bg);
+  color: var(--rl-fg) !important;
+  font: 600 12px/1.4 var(--rl-font);
+  text-decoration: none !important;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.rl-badge .rl-icon {
+  color: var(--rl-gold-strong);
+}
+
+.rl-badge__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.rl-badge:hover,
+a.rl-badge:focus-visible {
+  border-color: var(--rl-gold);
+  box-shadow: 0 0 0 3px var(--rl-gold-soft);
+  outline: none;
+}
+
+/* ② Dosya ağacı ------------------------------------------------------------- */
+
+.rl-tree {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 99;
+  display: flex;
+  flex-direction: column;
+  width: var(--rl-tree-w);
+  background: var(--rl-bg);
+  border-right: 1px solid var(--rl-border);
+  color: var(--rl-fg);
+  font: 14px/1.5 var(--rl-font);
+  box-sizing: border-box;
+}
+
+.rl-tree *,
+.rl-tree *::before,
+.rl-tree *::after {
+  box-sizing: border-box;
+}
+
+.rl-tree[hidden],
+.rl-tree-toggle[hidden] {
+  display: none !important;
+}
+
+@media (min-width: 1012px) {
+  html.rl-tree-open body {
+    margin-left: var(--rl-tree-w) !important;
+  }
+}
+
+/* RepoLens paneli açıkken GitHub'ın kendi dosya ağacını gizle (iki ağaç yan yana olmasın).
+   Panel kapatılınca GitHub'ınki geri gelir. */
+html.rl-tree-open #repos-file-tree-sidebar {
+  display: none !important;
+}
+
+@media (max-width: 1011.98px) {
+  .rl-tree {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+}
+
+html.rl-resizing,
+html.rl-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+.rl-tree__header {
+  flex: none;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--rl-border);
+}
+
+.rl-tree__titlebar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rl-tree__label {
+  flex: 1;
+  color: var(--rl-gold-strong);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rl-tree__iconbtn {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rl-fg-muted);
+  cursor: pointer;
+}
+
+.rl-tree__iconbtn:hover,
+.rl-tree__iconbtn:focus-visible {
+  background: var(--rl-hover);
+  color: var(--rl-fg);
+  outline: none;
+}
+
+.rl-tree__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 10px;
+  min-width: 0;
+}
+
+.rl-tree__repo {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--rl-fg) !important;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rl-tree__branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 45%;
+  padding: 1px 8px;
+  border: 1px solid var(--rl-border);
+  border-radius: 999px;
+  color: var(--rl-fg-muted);
+  font: 12px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.rl-tree__branch > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rl-tree__searchwrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0 8px;
+  height: 32px;
+  border: 1px solid var(--rl-border);
+  border-radius: 6px;
+  background: var(--rl-bg-muted);
+  color: var(--rl-fg-muted);
+  font-weight: 400;
+}
+
+.rl-tree__searchwrap:focus-within {
+  border-color: var(--rl-gold);
+  box-shadow: 0 0 0 3px var(--rl-gold-soft);
+}
+
+.rl-tree__search {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rl-fg);
+  font: inherit;
+  outline: none;
+}
+
+.rl-tree__body,
+.rl-tree__results {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 6px 0 12px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.rl-tree__body[hidden],
+.rl-tree__results[hidden] {
+  display: none;
+}
+
+.rl-tree__group {
+  display: block;
+}
+
+.rl-tree details {
+  margin: 0;
+}
+
+.rl-tree summary {
+  list-style: none;
+}
+
+.rl-tree summary::-webkit-details-marker {
+  display: none;
+}
+
+.rl-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 calc(10px + var(--rl-depth, 0) * 14px);
+  border-left: 2px solid transparent;
+  color: var(--rl-fg) !important;
+  font-size: 13.5px;
+  text-decoration: none !important;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.rl-row:hover {
+  background: var(--rl-hover);
+}
+
+.rl-row:focus-visible {
+  outline: 2px solid var(--rl-accent);
+  outline-offset: -2px;
+}
+
+.rl-row[aria-current="page"] {
+  border-left-color: var(--rl-gold);
+  background: var(--rl-gold-soft);
+  font-weight: 600;
+}
+
+.rl-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rl-chevron {
+  color: var(--rl-fg-muted);
+  transition: transform 0.12s ease;
+}
+
+details[open] > summary > .rl-chevron {
+  transform: rotate(90deg);
+}
+
+.rl-chevron-spacer {
+  flex: none;
+  width: 12px;
+}
+
+.rl-ic-folder {
+  color: var(--rl-gold-strong);
+}
+
+.rl-ic-file,
+.rl-ic-sub {
+  color: var(--rl-fg-muted);
+}
+
+.rl-muted {
+  color: var(--rl-fg-muted) !important;
+  cursor: default;
+  font-style: italic;
+}
+
+.rl-result {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  padding: 4px 12px;
+  color: var(--rl-fg) !important;
+  text-decoration: none !important;
+}
+
+.rl-result .rl-dirname {
+  grid-column: 2;
+  overflow: hidden;
+  color: var(--rl-fg-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rl-result:hover,
+.rl-result:focus-visible {
+  background: var(--rl-hover);
+  outline: none;
+}
+
+.rl-result:focus-visible {
+  box-shadow: inset 2px 0 0 var(--rl-gold);
+}
+
+.rl-tree__empty,
+.rl-tree__error {
+  padding: 16px;
+  color: var(--rl-fg-muted);
+  font-size: 13px;
+}
+
+.rl-tree__error p {
+  margin: 0 0 12px;
+}
+
+.rl-tree__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rl-btn {
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--rl-gold);
+  color: var(--rl-gold-ink);
+  font: 600 12px/1.5 var(--rl-font);
+  cursor: pointer;
+}
+
+.rl-btn--ghost {
+  border-color: var(--rl-border);
+  background: transparent;
+  color: var(--rl-fg);
+}
+
+.rl-tree__status {
+  flex: none;
+  min-height: 28px;
+  padding: 5px 12px;
+  border-top: 1px solid var(--rl-border);
+  color: var(--rl-fg-muted);
+  font-size: 12px;
+}
+
+.rl-tree__status:empty {
+  display: none;
+}
+
+.rl-tree__resizer {
+  position: absolute;
+  inset: 0 -3px 0 auto;
+  width: 6px;
+  cursor: col-resize;
+}
+
+.rl-tree__resizer:hover {
+  background: var(--rl-gold-line);
+}
+
+.rl-tree__skeleton {
+  padding: 8px 12px;
+}
+
+.rl-tree__skeleton > div {
+  height: 12px;
+  margin: 9px 0;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--rl-hover), var(--rl-gold-soft), var(--rl-hover));
+  background-size: 200% 100%;
+  animation: rl-shimmer 1.2s linear infinite;
+}
+
+@keyframes rl-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.rl-tree-toggle {
+  position: fixed;
+  top: 84px;
+  left: 0;
+  z-index: 99;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--rl-gold-line);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  background: var(--rl-bg);
+  color: var(--rl-gold-strong);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+}
+
+.rl-tree-toggle:hover {
+  width: 34px;
+}
+
+/* ③ VS Code butonu ---------------------------------------------------------- */
+
+.rl-vscode {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 99;
+  font: 14px/1.4 var(--rl-font);
+}
+
+.rl-vscode__pill {
+  display: flex;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rl-gold);
+  box-shadow: 0 0 18px rgba(245, 197, 66, 0.6), 0 4px 12px rgba(0, 0, 0, 0.2);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.rl-vscode__pill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(245, 197, 66, 0.8), 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+
+.rl-vscode__main,
+.rl-vscode__caret {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--rl-gold-ink) !important;
+  font-weight: 700;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+.rl-vscode__main {
+  padding: 10px 14px 10px 18px;
+}
+
+.rl-vscode__caret {
+  padding: 10px 12px 10px 8px;
+  border-left: 1px solid rgba(26, 20, 5, 0.2);
+}
+
+.rl-vscode__main:hover,
+.rl-vscode__caret:hover,
+.rl-vscode__caret[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.rl-vscode__main:focus-visible,
+.rl-vscode__caret:focus-visible {
+  outline: 2px solid var(--rl-gold-ink);
+  outline-offset: -4px;
+}
+
+.rl-vscode__menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  min-width: 260px;
+  padding: 6px;
+  border: 1px solid var(--rl-border);
+  border-radius: 12px;
+  background: var(--rl-bg);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.rl-vscode__menu[hidden] {
+  display: none;
+}
+
+.rl-vscode__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--rl-fg) !important;
+  text-decoration: none !important;
+}
+
+.rl-vscode__item .rl-icon {
+  margin-top: 2px;
+  color: var(--rl-gold-strong);
+}
+
+.rl-vscode__item:hover,
+.rl-vscode__item:focus-visible {
+  background: var(--rl-gold-soft);
+  outline: none;
+}
+
+.rl-vscode__itemtext {
+  display: flex;
+  flex-direction: column;
+}
+
+.rl-vscode__itemtext small {
+  color: var(--rl-fg-muted);
+  font-size: 12px;
+}
+
+@media print {
+  .rl-tree,
+  .rl-tree-toggle,
+  .rl-vscode {
+    display: none !important;
+  }
+
+  html.rl-tree-open body {
+    margin-left: 0 !important;
+  }
+}
+
+/* ④ Altın katkı grafiği ------------------------------------------------------
+   Açık temada az = soluk altın, çok = koyu altın; koyu temada az = koyu bronz, çok = neon altın.
+   "rl-gold-off" sınıfı ayardan kapatıldığında eklenir.                               */
+
+html:not(.rl-gold-off) {
+  --rl-c1: #fbe7a1;
+  --rl-c2: #f3cd55;
+  --rl-c3: #dca21a;
+  --rl-c4: #a87406;
+  --rl-c4-glow: none;
+}
+
+html:not(.rl-gold-off)[data-color-mode="dark"] {
+  --rl-c1: #4a3a12;
+  --rl-c2: #8a6a16;
+  --rl-c3: #d4a017;
+  --rl-c4: #ffd54a;
+  --rl-c4-glow: 0 0 6px #ffd54a;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not(.rl-gold-off)[data-color-mode="auto"] {
+    --rl-c1: #4a3a12;
+    --rl-c2: #8a6a16;
+    --rl-c3: #d4a017;
+    --rl-c4: #ffd54a;
+    --rl-c4-glow: 0 0 6px #ffd54a;
+  }
+}
+
+html:not(.rl-gold-off) .ContributionCalendar-day[data-level="1"] {
+  background-color: var(--rl-c1) !important;
+  outline-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.rl-gold-off) .ContributionCalendar-day[data-level="2"] {
+  background-color: var(--rl-c2) !important;
+  outline-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.rl-gold-off) .ContributionCalendar-day[data-level="3"] {
+  background-color: var(--rl-c3) !important;
+  outline-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.rl-gold-off) .ContributionCalendar-day[data-level="4"] {
+  background-color: var(--rl-c4) !important;
+  outline-color: rgba(0, 0, 0, 0.06) !important;
+  box-shadow: var(--rl-c4-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rl-tree *,
+  .rl-vscode * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

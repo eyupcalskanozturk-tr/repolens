@@ -1,0 +1,274 @@
+/**
+ * RepoLens — saf (DOM'suz, chrome API'siz) yardımcılar.
+ * Content script, service worker ve Node testleri aynı dosyayı kullanır.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.RepoLensCore = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /** github.com'da kullanıcı/repo adı olamayacak ilk yol parçaları. */
+  const RESERVED = new Set([
+    'about', 'account', 'apps', 'blog', 'business', 'codespaces', 'collections',
+    'contact', 'copilot', 'customer-stories', 'dashboard', 'discussions', 'enterprise',
+    'events', 'explore', 'features', 'github-copilot', 'issues', 'join', 'login',
+    'logout', 'marketplace', 'mobile', 'models', 'new', 'nonprofit', 'notifications',
+    'organizations', 'orgs', 'password_reset', 'pricing', 'pulls', 'readme',
+    'resources', 'search', 'security', 'sessions', 'settings', 'signup', 'site',
+    'solutions', 'sponsors', 'stars', 'team', 'topics', 'trending', 'users', 'watching',
+  ]);
+
+  const NAME_RE = /^[A-Za-z0-9_.-]+$/;
+
+  function safeDecode(s) {
+    try { return decodeURIComponent(s); } catch { return s; }
+  }
+
+  /**
+   * GitHub URL yolunu çözümler.
+   * @param {string} pathname  ör. "/owner/repo/blob/main/src/a.js"
+   * @returns {{kind:'repo', owner:string, repo:string, section:string, refAndPath:string[], rest:string[]}
+   *          | {kind:'profile', user:string} | {kind:'other'}}
+   */
+  function parseRoute(pathname) {
+    const parts = String(pathname || '/').split('/').filter(Boolean).map(safeDecode);
+    if (parts.length === 0) return { kind: 'other' };
+    const [owner, repo, section, ...rest] = parts;
+    if (RESERVED.has(owner.toLowerCase()) || !NAME_RE.test(owner)) return { kind: 'other' };
+    if (!repo) return { kind: 'profile', user: owner };
+    if (!NAME_RE.test(repo)) return { kind: 'other' };
+    return {
+      kind: 'repo',
+      owner,
+      repo: repo.replace(/\.git$/, ''),
+      section: section || 'home',
+      // tree/blob sayfalarında ref ve yol karışık gelir ("feature/x/src/a.js"),
+      // ayrıştırma bilinen ref ile resolveRefPath() içinde yapılır.
+      rest: section ? rest : [],
+    };
+  }
+
+  /**
+   * tree/blob URL parçalarını bilinen bir ref listesine göre ref + yol olarak ayırır.
+   * "feature/x/src/a.js" + ["main","feature/x"] → { ref:"feature/x", path:"src/a.js" }
+   */
+  function resolveRefPath(rest, knownRefs) {
+    const joined = rest.join('/');
+    const sorted = [...new Set(knownRefs.filter(Boolean))].sort((a, b) => b.length - a.length);
+    for (const ref of sorted) {
+      if (joined === ref) return { ref, path: '' };
+      if (joined.startsWith(ref + '/')) return { ref, path: joined.slice(ref.length + 1) };
+    }
+    return { ref: rest[0] || '', path: rest.slice(1).join('/') };
+  }
+
+  /** Yol parçalarını URL için kodlar ("/" korunur). */
+  function encodePath(p) {
+    return String(p).split('/').map(encodeURIComponent).join('/');
+  }
+
+  /**
+   * git/trees API'sinin düz listesini sıralı bir ağaca dönüştürür.
+   * @param {{path:string,type:string,sha?:string}[]} entries
+   */
+  function buildTree(entries) {
+    const root = { name: '', path: '', type: 'tree', children: [] };
+    const index = new Map([['', root]]);
+
+    const ensureDir = (dirPath) => {
+      if (index.has(dirPath)) return index.get(dirPath);
+      const slash = dirPath.lastIndexOf('/');
+      const parent = ensureDir(slash === -1 ? '' : dirPath.slice(0, slash));
+      const node = { name: dirPath.slice(slash + 1), path: dirPath, type: 'tree', children: [] };
+      parent.children.push(node);
+      index.set(dirPath, node);
+      return node;
+    };
+
+    for (const e of entries || []) {
+      if (!e || !e.path) continue;
+      if (e.type === 'tree') {
+        const node = ensureDir(e.path);
+        if (e.sha) node.sha = e.sha;
+        continue;
+      }
+      const slash = e.path.lastIndexOf('/');
+      const parent = ensureDir(slash === -1 ? '' : e.path.slice(0, slash));
+      parent.children.push({
+        name: e.path.slice(slash + 1),
+        path: e.path,
+        type: e.type === 'commit' ? 'commit' : 'blob',
+        sha: e.sha,
+      });
+    }
+    sortTree(root);
+    return root;
+  }
+
+  const collator = typeof Intl !== 'undefined'
+    ? new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+    : { compare: (a, b) => (a < b ? -1 : a > b ? 1 : 0) };
+
+  function compareNodes(a, b) {
+    const da = a.type === 'tree' ? 0 : 1;
+    const db = b.type === 'tree' ? 0 : 1;
+    return da - db || collator.compare(a.name, b.name);
+  }
+
+  function sortTree(node) {
+    if (!node.children) return;
+    node.children.sort(compareNodes);
+    for (const c of node.children) sortTree(c);
+  }
+
+  /** Tembel yüklenen (non-recursive) bir dizin listesini düğümlere çevirir. */
+  function childrenFromShallow(parentPath, entries) {
+    const prefix = parentPath ? parentPath + '/' : '';
+    return (entries || [])
+      .map((e) => ({
+        name: e.path,
+        path: prefix + e.path,
+        type: e.type === 'tree' ? 'tree' : e.type === 'commit' ? 'commit' : 'blob',
+        sha: e.sha,
+        ...(e.type === 'tree' ? { children: null } : {}),
+      }))
+      .sort(compareNodes);
+  }
+
+  /** Ağaçtaki tüm dosya yollarını düz listede toplar (arama için). */
+  function flattenFiles(root) {
+    const out = [];
+    const walk = (n) => {
+      if (!n.children) return;
+      for (const c of n.children) {
+        if (c.type === 'tree') walk(c);
+        else out.push(c.path);
+      }
+    };
+    walk(root);
+    return out;
+  }
+
+  /**
+   * Basit bulanık dosya araması. Dosya adında eşleşme > yolda ardışık eşleşme > alt dizi.
+   * @returns {string[]} en iyi `limit` sonuç
+   */
+  function searchPaths(paths, query, limit = 100) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return [];
+    const scored = [];
+    for (const p of paths) {
+      const lower = p.toLowerCase();
+      const base = lower.slice(lower.lastIndexOf('/') + 1);
+      const dot = base.lastIndexOf('.');
+      const stem = dot > 0 ? base.slice(0, dot) : base;
+      let score = -1;
+      if (base === q) score = 1000;
+      else if (stem === q) score = 950;
+      else if (base.startsWith(q)) score = 800;
+      else if (base.includes(q)) score = 600;
+      else if (lower.includes(q)) score = 400;
+      else if (isSubsequence(q, lower)) score = 100;
+      if (score >= 0) scored.push([score - lower.length / 1000, p]);
+    }
+    scored.sort((a, b) => b[0] - a[0]);
+    return scored.slice(0, limit).map((s) => s[1]);
+  }
+
+  function isSubsequence(q, s) {
+    let i = 0;
+    for (let j = 0; j < s.length && i < q.length; j++) if (s[j] === q[i]) i++;
+    return i === q.length;
+  }
+
+  /** GitHub API "size" alanı KB cinsindendir. */
+  function formatSize(kb, locale = 'en') {
+    const nf = (max) => new Intl.NumberFormat(locale, { maximumFractionDigits: max });
+    if (!Number.isFinite(kb) || kb < 0) return '—';
+    if (kb < 1024) return `${nf(0).format(kb)} KB`;
+    const mb = kb / 1024;
+    if (mb < 1024) return `${nf(mb < 10 ? 1 : 0).format(mb)} MB`;
+    return `${nf(1).format(mb / 1024)} GB`;
+  }
+
+  function formatCount(n, locale = 'en') {
+    if (!Number.isFinite(n)) return '—';
+    return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  }
+
+  /** "2 gün önce", "yesterday" gibi göreli zaman. */
+  function relativeTime(date, now = Date.now(), locale = 'en') {
+    const t = new Date(date).getTime();
+    if (!Number.isFinite(t)) return '—';
+    // "dün" / "yesterday" gibi kelimeler yalnızca ±1 için; 2+ için hep sayı ("2 gün önce", "evvelsi gün" değil).
+    const auto = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+    const always = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
+    const sec = Math.round((t - now) / 1000);
+    const abs = Math.abs(sec);
+    const units = [
+      ['year', 31536000], ['month', 2592000], ['week', 604800],
+      ['day', 86400], ['hour', 3600], ['minute', 60],
+    ];
+    for (const [unit, s] of units) {
+      if (abs >= s) {
+        const v = Math.round(sec / s);
+        return (Math.abs(v) <= 1 ? auto : always).format(v, unit);
+      }
+    }
+    return auto.format(0, 'second');
+  }
+
+  /**
+   * vscode.dev / github.dev / yerel klon bağlantıları.
+   * Yalnızca bilinen bölümler (tree, blob, pull/N) korunur; diğerleri repo köküne gider.
+   */
+  function editorUrls(route) {
+    const base = `${encodeURIComponent(route.owner)}/${encodeURIComponent(route.repo)}`;
+    let suffix = '';
+    if ((route.section === 'tree' || route.section === 'blob') && route.rest.length) {
+      suffix = `/${route.section}/${encodePath(route.rest.join('/'))}`;
+    } else if (route.section === 'pull' && /^\d+$/.test(route.rest[0] || '')) {
+      suffix = `/pull/${route.rest[0]}`;
+    }
+    const cloneUrl = `https://github.com/${base}.git`;
+    return {
+      vscodeDev: `https://vscode.dev/github/${base}${suffix}`,
+      githubDev: `https://github.dev/${base}${suffix}`,
+      clone: `vscode://vscode.git/clone?url=${encodeURIComponent(cloneUrl)}`,
+    };
+  }
+
+  /**
+   * Service worker'ın yalnızca bu GitHub API yollarına istek atmasına izin verilir.
+   * İçerik betiğinden gelen keyfi yollar reddedilir.
+   */
+  const API_ALLOW = [
+    /^repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
+    /^repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/git\/trees\/[^?#\s]+(\?recursive=1)?$/,
+    /^rate_limit$/,
+    /^user$/,
+  ];
+
+  function isAllowedApiPath(path) {
+    if (typeof path !== 'string' || path.length > 512 || path.includes('..')) return false;
+    return API_ALLOW.some((re) => re.test(path));
+  }
+
+  return {
+    parseRoute,
+    resolveRefPath,
+    encodePath,
+    buildTree,
+    childrenFromShallow,
+    flattenFiles,
+    searchPaths,
+    formatSize,
+    formatCount,
+    relativeTime,
+    editorUrls,
+    isAllowedApiPath,
+    RESERVED,
+  };
+});

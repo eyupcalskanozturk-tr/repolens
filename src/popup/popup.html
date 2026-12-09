@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RepoLens</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="brand">
+        <img src="../../icons/icon48.png" alt="" width="36" height="36" />
+        <div>
+          <h1>RepoLens</h1>
+          <p data-i18n="extDescriptionShort"></p>
+        </div>
+        <span class="version" id="version"></span>
+      </header>
+
+      <section class="card" aria-labelledby="features-title">
+        <h2 id="features-title" data-i18n="popupFeatures"></h2>
+        <ul class="features" id="features"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="api-title">
+        <div class="card__head">
+          <h2 id="api-title" lang="en" data-i18n="popupApi"></h2>
+          <span class="chip" id="auth-chip"></span>
+        </div>
+        <div class="meter" id="meter" role="meter" aria-labelledby="api-title" aria-valuemin="0">
+          <div class="meter__bar"><span id="meter-fill"></span></div>
+          <div class="meter__text">
+            <span id="rate-text">—</span>
+            <span id="rate-reset"></span>
+          </div>
+        </div>
+
+        <form class="token" id="token-form" autocomplete="off">
+          <label for="token" data-i18n="tokenLabel"></label>
+          <div class="token__row">
+            <input id="token" type="password" spellcheck="false" autocomplete="off" />
+            <button type="submit" class="btn btn--primary" data-i18n="tokenSave"></button>
+          </div>
+          <p class="hint">
+            <span data-i18n="tokenHelp"></span>
+            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" data-i18n="tokenCreate"></a>
+          </p>
+          <p class="status" id="token-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="actions">
+          <button type="button" class="btn" id="remove-token" data-i18n="tokenRemove" hidden></button>
+          <button type="button" class="btn" id="clear-cache" data-i18n="clearCache"></button>
+        </div>
+      </section>
+
+      <section class="card only-options" aria-labelledby="privacy-title">
+        <h2 id="privacy-title" data-i18n="privacyTitle"></h2>
+        <p class="hint" data-i18n="privacyBody"></p>
+      </section>
+
+      <footer class="foot">
+        <span><span data-i18n="shortcutLabel"></span> <kbd id="shortcut">—</kbd></span>
+        <button type="button" class="link" id="change-shortcut" data-i18n="shortcutChange"></button>
+      </footer>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

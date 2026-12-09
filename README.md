@@ -1,0 +1,115 @@
+<p align="center">
+  <img src="icons/icon128.png" width="96" alt="RepoLens" />
+</p>
+
+<h1 align="center">RepoLens</h1>
+
+<p align="center">
+  GitHub'a 4 yeni özellik ekleyen Chrome eklentisi.<br />
+  <sub>Manifest V3 · Vanilla JS · build aracı yok · sıfır çalışma zamanı bağımlılığı</sub>
+</p>
+
+![Repo ana sayfası: solda dosya ağacı, sağda rozetler ve VS Code butonu](docs/screenshots/repo-home.png)
+
+## Özellikler
+
+| # | Özellik | Nerede |
+| --- | --- | --- |
+| ① | **Repo istatistik rozetleri**: boyut, son push, açık issue+PR, yıldız, fork, lisans. Rozetler ilgili sayfaya bağlantı verir. | Repo ana sayfası → "About" bölümü |
+| ② | **VS Code tarzı dosya ağacı**: aranabilir, yeniden boyutlandırılabilir, açık dosyayı vurgular, klavyeyle gezilir. | Tüm repo sayfaları → solda sabit panel |
+| ③ | **VS Code'da aç**: tek tıkla vscode.dev; menüden github.dev veya masaüstü VS Code'da klonlama. Açık dosya/klasör/PR korunur. | Tüm repo sayfaları → sağ alt köşe |
+| ④ | **Altın katkı grafiği**: yeşil kareler altın olur. Açık temada soluk→koyu altın, koyu temada bronz→neon. | Profil sayfaları |
+
+Her özellik eklenti menüsünden ayrı ayrı açılıp kapatılabilir; değişiklik sayfayı yenilemeden uygulanır.
+
+<p>
+  <img src="docs/screenshots/search.png" width="49%" alt="Dosya arama" />
+  <img src="docs/screenshots/vscode-menu.png" width="49%" alt="VS Code menüsü" />
+</p>
+<p>
+  <img src="docs/screenshots/gold-graph.png" width="64%" alt="Altın katkı grafiği" />
+  <img src="docs/screenshots/popup.png" width="30%" alt="Eklenti menüsü" />
+</p>
+
+## Kurulum (30 saniye)
+
+1. Bu klasörü indir ya da klonla.
+2. Chrome'da `chrome://extensions` adresini aç.
+3. Sağ üstten **Geliştirici modu**'nu aç.
+4. **Paketlenmemiş öğe yükle** → `repolens/` klasörünü seç.
+5. Herhangi bir GitHub reposunu aç.
+
+Edge, Brave, Opera, Arc gibi Chromium tabanlı tarayıcılarda da aynı adımlarla çalışır (Chrome 116+).
+
+## Kullanım
+
+| Eylem | Nasıl |
+| --- | --- |
+| Ağacı aç/kapat | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> ya da paneldeki gizle düğmesi (kısayol `chrome://extensions/shortcuts` üzerinden değiştirilebilir) |
+| Dosya ara | Paneldeki arama kutusu; <kbd>↓</kbd> sonuçlara geçer, <kbd>Enter</kbd> ilk sonucu açar, <kbd>Esc</kbd> temizler |
+| Ağaçta gezin | <kbd>↑</kbd> <kbd>↓</kbd> satırlar, <kbd>→</kbd> klasörü aç, <kbd>←</kbd> kapat / üst klasöre çık |
+| Panel genişliği | Panelin sağ kenarını sürükle (200–640 px, hatırlanır) |
+
+RepoLens paneli açıkken GitHub'ın kendi dosya ağacı gizlenir; panel kapatılınca geri gelir.
+
+## GitHub API limiti ve token
+
+Token olmadan GitHub API **saatte 60 istek** verir. RepoLens repo başına 2 istek atar ve yanıtları 5 dakika önbellekte tutar. Süresi dolan yanıtlar ETag ile doğrulanır; `304 Not Modified` yanıtları limitten düşmez. Normal kullanımda bu yeterlidir.
+
+Daha fazlası ya da **özel repolar** için eklenti menüsünden bir token ekle:
+
+1. [Fine-grained token oluştur](https://github.com/settings/personal-access-tokens/new)
+2. Repository access: ihtiyacına göre *Public repositories* ya da seçili repolar
+3. İzinler: **Metadata: Read-only** + **Contents: Read-only** (başka izin gerekmez)
+4. Token'ı RepoLens menüsüne yapıştır → **Kaydet**. Token doğrulanır ve limit saatte 5.000 olur.
+
+Token yalnızca bu cihazda saklanır ve sadece service worker'dan api.github.com'a gönderilir; GitHub sayfasına hiç inmez. Ayrıntılar için [PRIVACY.md](PRIVACY.md) dosyasına bak.
+
+## Mimari
+
+```
+repolens/
+├─ manifest.json              MV3 kimlik kartı, izinler, kısayol
+├─ _locales/{tr,en}/          Türkçe + İngilizce arayüz metinleri
+├─ icons/                     16 · 32 · 48 · 128 px (scripts/make-icons.py üretir)
+├─ src/
+│  ├─ shared/core.js          Saf mantık: rota çözümleme, ağaç kurma, arama, biçimlendirme (Node'da test edilir)
+│  ├─ background/
+│  │  └─ service-worker.js    Tek API kapısı: izinli yol listesi, ETag, LRU önbellek, rate limit, token
+│  ├─ content/
+│  │  ├─ util.js              Güvenli DOM oluşturucu (innerHTML yok), Octicon ikonları, i18n, waitFor
+│  │  ├─ main.js              SPA gezinme takibi (Turbo olayları + MutationObserver), özellik orkestrasyonu
+│  │  ├─ content.css          Tüm stiller; GitHub'ın Primer değişkenleriyle açık/koyu tema uyumlu
+│  │  └─ features/            badges.js · tree.js · vscode.js · contrib.js
+│  └─ popup/                  Eklenti menüsü + ayarlar sayfası
+├─ tests/
+│  ├─ unit/                   node:test, core.js için
+│  └─ e2e/smoke.mjs           Playwright: eklentiyi gerçek Chromium'a yükleyip canlı github.com'da 18 kontrol
+└─ scripts/                   check · build-zip · make-icons
+```
+
+**Tasarım kararları**
+
+- **Token sayfaya inmez.** İçerik betikleri `chrome.runtime.sendMessage` ile service worker'a sorar. Service worker yalnızca izin verilen API yollarına (`repos/{o}/{r}`, `git/trees/...`) istek atar.
+- **XSS yok.** Dosya adları dahil API'den gelen hiçbir veri `innerHTML` ile basılmaz; her şey `textContent` ile eklenir.
+- **GitHub'ın değişen class adlarına dayanıklı.** GitHub'ın yeni React arayüzündeki class adları hash'lidir (ör. `sidebarSection__oqw6Y8`). Rozetler "About" başlığından yola çıkılarak yerleştirilir ve eski arayüz için yedek seçici vardır. React bir bölümü yeniden çizip eklenen elemanları silerse orkestratör bunu fark edip yeniden ekler.
+- **Dev repolar.** `git/trees?recursive=1` yanıtı `truncated` gelirse ağaç tembel moda geçer: klasörler açıldıkça yüklenir. Klasör içerikleri her durumda ilk açılışta çizilir, böylece 100 bin dosyalı repolarda da sayfa donmaz.
+- **Turbo geçişleri.** Panel ve buton `<html>`'in doğrudan çocuğudur. Turbo `<body>`'yi değiştirdiğinde ağacın açık klasörleri ve kaydırma konumu korunur.
+
+## Geliştirme
+
+```powershell
+npm install          # yalnızca Playwright (E2E testi için)
+npm run check        # sözdizimi, manifest dosyaları, dil anahtarları
+npm test             # birim testleri
+npm run test:e2e     # canlı GitHub'da uçtan uca test (HEADED=1 ile pencereyi gösterir)
+npm run build        # check + test + dist/repolens-<sürüm>.zip (Chrome Web Store paketi)
+```
+
+Kodu değiştirdikten sonra `chrome://extensions` sayfasında RepoLens kartındaki ↻ düğmesine basıp GitHub sekmesini yenile.
+
+**Bir özellik çalışmazsa:** GitHub arayüzü değişmiş olabilir. F12 ile hedef elemanı inceleyip `src/content/features/` altındaki ilgili seçiciyi güncelle, ardından `npm run test:e2e` çalıştır.
+
+## Lisans
+
+[MIT](LICENSE) © 2026 Eyup Caliskanozturk. İkonlar [GitHub Octicons](https://github.com/primer/octicons) (MIT).
