@@ -1,23 +1,40 @@
 /* ==========================================================================
    RepoLens — GitHub'a enjekte edilen stiller
    Renkler GitHub'ın Primer değişkenlerinden gelir: açık/koyu tema otomatik uyar.
+   Altın yalnızca iki yerde güçlü: VS Code butonu ve ağaçtaki aktif dosya.
    ========================================================================== */
 
 :root {
   --rl-gold: #f5c542;
-  --rl-gold-strong: #e0a91b;
-  --rl-gold-ink: #1a1405;
-  --rl-gold-soft: rgba(245, 197, 66, 0.14);
-  --rl-gold-line: rgba(245, 197, 66, 0.45);
+  --rl-gold-strong: #c98f00;
+  --rl-gold-ink: #241a00;
+  --rl-gold-soft: rgba(245, 197, 66, 0.16);
+  --rl-gold-line: rgba(201, 143, 0, 0.55);
   --rl-bg: var(--bgColor-default, #ffffff);
   --rl-bg-muted: var(--bgColor-muted, #f6f8fa);
   --rl-fg: var(--fgColor-default, #1f2328);
   --rl-fg-muted: var(--fgColor-muted, #59636e);
   --rl-border: var(--borderColor-default, #d1d9e0);
+  --rl-border-muted: var(--borderColor-muted, #d1d9e0b3);
   --rl-hover: var(--bgColor-neutral-muted, rgba(129, 139, 152, 0.12));
   --rl-accent: var(--fgColor-accent, #0969da);
+  --rl-guide: var(--borderColor-muted, rgba(129, 139, 152, 0.25));
+  --rl-shadow: var(--shadow-floating-large, 0 12px 32px rgba(31, 35, 40, 0.2));
   --rl-font: var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
+  --rl-mono: var(--fontStack-monospace, ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace);
   --rl-tree-w: 300px;
+}
+
+[data-color-mode="dark"] {
+  --rl-gold-strong: #f0b429;
+  --rl-gold-line: rgba(245, 197, 66, 0.5);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-color-mode="auto"] {
+    --rl-gold-strong: #f0b429;
+    --rl-gold-line: rgba(245, 197, 66, 0.5);
+  }
 }
 
 .rl-icon {
@@ -26,49 +43,73 @@
   vertical-align: text-bottom;
 }
 
-/* ① Rozetler ---------------------------------------------------------------- */
+/* ① Repo istatistikleri ------------------------------------------------------- */
 
 .rl-badges {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin: 12px 0 16px;
-  padding: 8px;
-  border: 1px dashed var(--rl-gold-line);
-  border-radius: 10px;
-  background: var(--rl-gold-soft);
+  gap: 1px;
+  margin: 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--rl-border-muted);
+  border-radius: 8px;
+  background: var(--rl-border-muted);
 }
 
-.rl-badge {
+.rl-stat {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  padding: 5px 10px;
-  border: 1px solid var(--rl-gold-line);
-  border-radius: 999px;
+  padding: 8px 10px;
   background: var(--rl-bg);
   color: var(--rl-fg) !important;
-  font: 600 12px/1.4 var(--rl-font);
+  font-family: var(--rl-font);
   text-decoration: none !important;
-  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 
-.rl-badge .rl-icon {
-  color: var(--rl-gold-strong);
+.rl-stat__value {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
 }
 
-.rl-badge__text {
+.rl-stat__value .rl-icon {
+  color: var(--rl-fg-muted);
+}
+
+.rl-stat__num {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-a.rl-badge:hover,
-a.rl-badge:focus-visible {
-  border-color: var(--rl-gold);
-  box-shadow: 0 0 0 3px var(--rl-gold-soft);
-  outline: none;
+.rl-stat__label {
+  overflow: hidden;
+  color: var(--rl-fg-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.rl-stat:hover {
+  background: var(--rl-bg-muted);
+}
+
+a.rl-stat:hover .rl-stat__num {
+  color: var(--rl-accent);
+}
+
+a.rl-stat:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--rl-accent);
+  outline-offset: -2px;
 }
 
 /* ② Dosya ağacı ------------------------------------------------------------- */
@@ -94,7 +135,8 @@ a.rl-badge:focus-visible {
 }
 
 .rl-tree[hidden],
-.rl-tree-toggle[hidden] {
+.rl-tree-toggle[hidden],
+.rl-tree [hidden] {
   display: none !important;
 }
 
@@ -104,16 +146,17 @@ a.rl-badge:focus-visible {
   }
 }
 
+@media (max-width: 1011.98px) {
+  .rl-tree {
+    width: min(var(--rl-tree-w), 86vw);
+    box-shadow: var(--rl-shadow);
+  }
+}
+
 /* RepoLens paneli açıkken GitHub'ın kendi dosya ağacını gizle (iki ağaç yan yana olmasın).
    Panel kapatılınca GitHub'ınki geri gelir. */
 html.rl-tree-open #repos-file-tree-sidebar {
   display: none !important;
-}
-
-@media (max-width: 1011.98px) {
-  .rl-tree {
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  }
 }
 
 html.rl-resizing,
@@ -125,26 +168,56 @@ html.rl-resizing * {
 .rl-tree__header {
   flex: none;
   padding: 12px 12px 10px;
-  border-bottom: 1px solid var(--rl-border);
+  border-bottom: 1px solid var(--rl-border-muted);
 }
 
 .rl-tree__titlebar {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
-.rl-tree__label {
+.rl-tree__repo {
+  display: flex;
   flex: 1;
-  color: var(--rl-gold-strong);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-right: 4px;
+  color: var(--rl-fg) !important;
+  text-decoration: none !important;
+}
+
+.rl-tree__repo:hover .rl-tree__reponame {
+  color: var(--rl-accent);
+  text-decoration: underline;
+}
+
+.rl-tree__avatar {
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--rl-border-muted);
+}
+
+.rl-tree__repotext {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rl-tree__owner,
+.rl-tree__slash {
+  color: var(--rl-fg-muted);
+}
+
+.rl-tree__reponame {
+  font-weight: 600;
 }
 
 .rl-tree__iconbtn {
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: 28px;
   height: 28px;
@@ -156,41 +229,37 @@ html.rl-resizing * {
   cursor: pointer;
 }
 
-.rl-tree__iconbtn:hover,
-.rl-tree__iconbtn:focus-visible {
+.rl-tree__iconbtn:hover {
   background: var(--rl-hover);
   color: var(--rl-fg);
-  outline: none;
+}
+
+.rl-tree__iconbtn:focus-visible {
+  outline: 2px solid var(--rl-accent);
+  outline-offset: -2px;
 }
 
 .rl-tree__meta {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 4px 0 10px;
   min-width: 0;
-}
-
-.rl-tree__repo {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--rl-fg) !important;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  margin: 8px 0 10px;
+  color: var(--rl-fg-muted);
+  font-size: 12px;
 }
 
 .rl-tree__branch {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 45%;
-  padding: 1px 8px;
-  border: 1px solid var(--rl-border);
-  border-radius: 999px;
-  color: var(--rl-fg-muted);
-  font: 12px/18px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  min-width: 0;
+  max-width: 70%;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--rl-bg-muted);
+  box-shadow: inset 0 0 0 1px var(--rl-border-muted);
+  font: 12px/22px var(--rl-mono);
 }
 
 .rl-tree__branch > span {
@@ -199,23 +268,30 @@ html.rl-resizing * {
   white-space: nowrap;
 }
 
+.rl-tree__count {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .rl-tree__searchwrap {
   display: flex;
   align-items: center;
   gap: 6px;
+  height: 32px;
   margin: 0;
   padding: 0 8px;
-  height: 32px;
   border: 1px solid var(--rl-border);
   border-radius: 6px;
-  background: var(--rl-bg-muted);
+  background: var(--rl-bg);
   color: var(--rl-fg-muted);
   font-weight: 400;
+  cursor: text;
 }
 
 .rl-tree__searchwrap:focus-within {
-  border-color: var(--rl-gold);
-  box-shadow: 0 0 0 3px var(--rl-gold-soft);
+  border-color: var(--rl-accent);
+  outline: 1px solid var(--rl-accent);
+  outline-offset: -2px;
 }
 
 .rl-tree__search {
@@ -226,7 +302,7 @@ html.rl-resizing * {
   border: 0;
   background: transparent;
   color: var(--rl-fg);
-  font: inherit;
+  font: 14px var(--rl-font);
   outline: none;
 }
 
@@ -235,18 +311,9 @@ html.rl-resizing * {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 6px 0 12px;
+  padding: 6px 0 16px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-}
-
-.rl-tree__body[hidden],
-.rl-tree__results[hidden] {
-  display: none;
-}
-
-.rl-tree__group {
-  display: block;
 }
 
 .rl-tree details {
@@ -261,15 +328,33 @@ html.rl-resizing * {
   display: none;
 }
 
+/* Satırlar */
+.rl-tree__group {
+  position: relative;
+  display: block;
+}
+
+/* Girinti çizgileri (VS Code gibi): her alt grup, üst klasörün chevron hizasında ince bir çizgi */
+.rl-dir > .rl-tree__group::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(16px + (var(--rl-depth) - 1) * 16px);
+  width: 1px;
+  background: var(--rl-guide);
+  content: "";
+  pointer-events: none;
+}
+
 .rl-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 10px 0 calc(10px + var(--rl-depth, 0) * 14px);
-  border-left: 2px solid transparent;
+  height: 28px;
+  padding: 0 10px 0 calc(10px + var(--rl-depth, 0) * 16px);
   color: var(--rl-fg) !important;
-  font-size: 13.5px;
+  font-size: 14px;
   text-decoration: none !important;
   white-space: nowrap;
   cursor: pointer;
@@ -286,9 +371,19 @@ html.rl-resizing * {
 }
 
 .rl-row[aria-current="page"] {
-  border-left-color: var(--rl-gold);
   background: var(--rl-gold-soft);
   font-weight: 600;
+}
+
+.rl-row[aria-current="page"]::before {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--rl-gold);
+  content: "";
 }
 
 .rl-name {
@@ -311,27 +406,59 @@ details[open] > summary > .rl-chevron {
 }
 
 .rl-ic-folder {
-  color: var(--rl-gold-strong);
+  color: var(--rl-accent);
 }
 
-.rl-ic-file,
-.rl-ic-sub {
-  color: var(--rl-fg-muted);
+.rl-ic-file {
+  color: var(--rl-kind, var(--rl-fg-muted));
 }
 
 .rl-muted {
   color: var(--rl-fg-muted) !important;
   cursor: default;
-  font-style: italic;
 }
 
+/* Dosya türü renkleri (VS Code ikon temalarından esinlenen, iki temada da okunur tonlar) */
+[data-kind="js"] { --rl-kind: #c9a227; }
+[data-kind="ts"] { --rl-kind: #3178c6; }
+[data-kind="react"] { --rl-kind: #149eca; }
+[data-kind="json"] { --rl-kind: #b58900; }
+[data-kind="npm"] { --rl-kind: #cb3837; }
+[data-kind="md"],
+[data-kind="readme"] { --rl-kind: #519aba; }
+[data-kind="css"] { --rl-kind: #a074c4; }
+[data-kind="html"] { --rl-kind: #e44d26; }
+[data-kind="vue"] { --rl-kind: #41b883; }
+[data-kind="svelte"] { --rl-kind: #ff3e00; }
+[data-kind="py"] { --rl-kind: #3572a5; }
+[data-kind="go"] { --rl-kind: #00add8; }
+[data-kind="rust"] { --rl-kind: #c4693d; }
+[data-kind="java"] { --rl-kind: #b07219; }
+[data-kind="cs"] { --rl-kind: #9b4f96; }
+[data-kind="php"] { --rl-kind: #777bb3; }
+[data-kind="ruby"] { --rl-kind: #cc342d; }
+[data-kind="swift"] { --rl-kind: #f05138; }
+[data-kind="dart"] { --rl-kind: #00b4ab; }
+[data-kind="move"] { --rl-kind: #4da2ff; }
+[data-kind="c"] { --rl-kind: #5c8dbc; }
+[data-kind="shell"] { --rl-kind: #4eaa25; }
+[data-kind="yaml"] { --rl-kind: #cb6b4b; }
+[data-kind="image"] { --rl-kind: #26a69a; }
+[data-kind="sql"] { --rl-kind: #e38c00; }
+[data-kind="docker"] { --rl-kind: #2496ed; }
+[data-kind="git"] { --rl-kind: #f14e32; }
+[data-kind="license"] { --rl-kind: #c9a227; }
+[data-kind="archive"] { --rl-kind: #8d6e63; }
+
+/* Arama sonuçları */
 .rl-result {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 8px;
   align-items: center;
-  padding: 4px 12px;
+  padding: 5px 12px;
   color: var(--rl-fg) !important;
+  font-size: 14px;
   text-decoration: none !important;
 }
 
@@ -351,18 +478,28 @@ details[open] > summary > .rl-chevron {
 }
 
 .rl-result:focus-visible {
-  box-shadow: inset 2px 0 0 var(--rl-gold);
+  box-shadow: inset 3px 0 0 var(--rl-gold);
+}
+
+.rl-mark {
+  padding: 0;
+  border-radius: 2px;
+  background: var(--rl-gold-soft);
+  color: inherit;
+  font-weight: 600;
+  box-shadow: 0 1px 0 var(--rl-gold-line);
 }
 
 .rl-tree__empty,
 .rl-tree__error {
   padding: 16px;
   color: var(--rl-fg-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .rl-tree__error p {
   margin: 0 0 12px;
+  color: var(--rl-fg);
 }
 
 .rl-tree__actions {
@@ -372,28 +509,38 @@ details[open] > summary > .rl-chevron {
 }
 
 .rl-btn {
-  padding: 5px 12px;
-  border: 1px solid transparent;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--rl-border);
   border-radius: 6px;
-  background: var(--rl-gold);
-  color: var(--rl-gold-ink);
-  font: 600 12px/1.5 var(--rl-font);
+  background: var(--rl-bg-muted);
+  color: var(--rl-fg);
+  font: 500 12px/26px var(--rl-font);
   cursor: pointer;
 }
 
+.rl-btn:hover {
+  background: var(--rl-hover);
+}
+
 .rl-btn--ghost {
-  border-color: var(--rl-border);
+  border-color: transparent;
   background: transparent;
-  color: var(--rl-fg);
+  color: var(--rl-accent);
+}
+
+.rl-btn:focus-visible {
+  outline: 2px solid var(--rl-accent);
+  outline-offset: 1px;
 }
 
 .rl-tree__status {
   flex: none;
-  min-height: 28px;
-  padding: 5px 12px;
-  border-top: 1px solid var(--rl-border);
+  padding: 8px 12px;
+  border-top: 1px solid var(--rl-border-muted);
   color: var(--rl-fg-muted);
   font-size: 12px;
+  line-height: 1.4;
 }
 
 .rl-tree__status:empty {
@@ -405,28 +552,38 @@ details[open] > summary > .rl-chevron {
   inset: 0 -3px 0 auto;
   width: 6px;
   cursor: col-resize;
+  touch-action: none;
 }
 
-.rl-tree__resizer:hover {
-  background: var(--rl-gold-line);
-}
-
-.rl-tree__skeleton {
-  padding: 8px 12px;
+.rl-tree__resizer:hover,
+html.rl-resizing .rl-tree__resizer {
+  background: linear-gradient(90deg, transparent 2px, var(--rl-accent) 2px, var(--rl-accent) 4px, transparent 4px);
 }
 
 .rl-tree__skeleton > div {
-  height: 12px;
-  margin: 9px 0;
-  border-radius: 4px;
-  background: linear-gradient(90deg, var(--rl-hover), var(--rl-gold-soft), var(--rl-hover));
-  background-size: 200% 100%;
-  animation: rl-shimmer 1.2s linear infinite;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding-left: calc(28px + var(--rl-depth, 0) * 16px);
 }
 
-@keyframes rl-shimmer {
-  to {
-    background-position: -200% 0;
+.rl-tree__skeleton span {
+  display: block;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--rl-hover);
+  animation: rl-pulse 1.4s ease-in-out infinite;
+}
+
+.rl-tree__skeleton span:first-child {
+  flex: none;
+  width: 14px;
+}
+
+@keyframes rl-pulse {
+  50% {
+    opacity: 0.45;
   }
 }
 
@@ -437,20 +594,25 @@ details[open] > summary > .rl-chevron {
   z-index: 99;
   display: grid;
   place-items: center;
-  width: 28px;
+  width: 30px;
   height: 36px;
-  padding: 0;
-  border: 1px solid var(--rl-gold-line);
+  padding: 0 0 0 2px;
+  border: 1px solid var(--rl-border);
   border-left: 0;
   border-radius: 0 8px 8px 0;
   background: var(--rl-bg);
-  color: var(--rl-gold-strong);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  color: var(--rl-fg-muted);
+  box-shadow: inset 3px 0 0 var(--rl-gold), 0 1px 3px rgba(31, 35, 40, 0.12);
   cursor: pointer;
 }
 
 .rl-tree-toggle:hover {
-  width: 34px;
+  color: var(--rl-fg);
+}
+
+.rl-tree-toggle:focus-visible {
+  outline: 2px solid var(--rl-accent);
+  outline-offset: 2px;
 }
 
 /* ③ VS Code butonu ---------------------------------------------------------- */
@@ -468,13 +630,13 @@ details[open] > summary > .rl-chevron {
   overflow: hidden;
   border-radius: 999px;
   background: var(--rl-gold);
-  box-shadow: 0 0 18px rgba(245, 197, 66, 0.6), 0 4px 12px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 0 0 1px rgba(36, 26, 0, 0.12), 0 0 18px rgba(245, 197, 66, 0.55), 0 4px 12px rgba(31, 35, 40, 0.18);
   transition: box-shadow 0.2s, transform 0.2s;
 }
 
 .rl-vscode__pill:hover {
+  box-shadow: 0 0 0 1px rgba(36, 26, 0, 0.12), 0 0 26px rgba(245, 197, 66, 0.75), 0 6px 16px rgba(31, 35, 40, 0.22);
   transform: translateY(-1px);
-  box-shadow: 0 0 26px rgba(245, 197, 66, 0.8), 0 6px 16px rgba(0, 0, 0, 0.25);
 }
 
 .rl-vscode__main,
@@ -485,7 +647,7 @@ details[open] > summary > .rl-chevron {
   border: 0;
   background: transparent;
   color: var(--rl-gold-ink) !important;
-  font-weight: 700;
+  font: 700 14px/20px var(--rl-font);
   text-decoration: none !important;
   cursor: pointer;
 }
@@ -496,13 +658,13 @@ details[open] > summary > .rl-chevron {
 
 .rl-vscode__caret {
   padding: 10px 12px 10px 8px;
-  border-left: 1px solid rgba(26, 20, 5, 0.2);
+  border-left: 1px solid rgba(36, 26, 0, 0.18);
 }
 
 .rl-vscode__main:hover,
 .rl-vscode__caret:hover,
 .rl-vscode__caret[aria-expanded="true"] {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .rl-vscode__main:focus-visible,
@@ -515,12 +677,21 @@ details[open] > summary > .rl-chevron {
   position: absolute;
   right: 0;
   bottom: calc(100% + 10px);
-  min-width: 260px;
+  min-width: 272px;
   padding: 6px;
   border: 1px solid var(--rl-border);
   border-radius: 12px;
   background: var(--rl-bg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--rl-shadow);
+  transform-origin: bottom right;
+  animation: rl-menu-in 0.14s ease-out;
+}
+
+@keyframes rl-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
 }
 
 .rl-vscode__menu[hidden] {
@@ -539,13 +710,17 @@ details[open] > summary > .rl-chevron {
 
 .rl-vscode__item .rl-icon {
   margin-top: 2px;
-  color: var(--rl-gold-strong);
+  color: var(--rl-fg-muted);
 }
 
 .rl-vscode__item:hover,
 .rl-vscode__item:focus-visible {
-  background: var(--rl-gold-soft);
+  background: var(--rl-hover);
   outline: none;
+}
+
+.rl-vscode__item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--rl-accent);
 }
 
 .rl-vscode__itemtext {
@@ -553,9 +728,28 @@ details[open] > summary > .rl-chevron {
   flex-direction: column;
 }
 
+.rl-vscode__itemtext strong {
+  font-weight: 600;
+}
+
 .rl-vscode__itemtext small {
   color: var(--rl-fg-muted);
   font-size: 12px;
+}
+
+@media (max-width: 543.98px) {
+  .rl-vscode {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .rl-vscode__main span {
+    display: none;
+  }
+
+  .rl-vscode__main {
+    padding: 10px 10px 10px 14px;
+  }
 }
 
 @media print {
@@ -623,6 +817,7 @@ html:not(.rl-gold-off) .ContributionCalendar-day[data-level="4"] {
 
 @media (prefers-reduced-motion: reduce) {
   .rl-tree *,
+  .rl-vscode,
   .rl-vscode * {
     transition: none !important;
     animation: none !important;

@@ -144,7 +144,20 @@ async function describeError(res, authed) {
 
 // ---- Önbellek (LRU) --------------------------------------------------------
 
-async function putCache(key, entry) {
+// Önbellek dizini oku-değiştir-yaz yapar: eşzamanlı yazımlar sırayla çalışmalı,
+// aksi halde dizinden kayıt düşer ve o kayıtlar hiç budanmaz.
+let cacheLock = Promise.resolve();
+function withCacheLock(fn) {
+  const next = cacheLock.then(fn, fn);
+  cacheLock = next.catch(() => {});
+  return next;
+}
+
+function putCache(key, entry) {
+  return withCacheLock(() => putCacheUnlocked(key, entry));
+}
+
+async function putCacheUnlocked(key, entry) {
   const { [INDEX_KEY]: index = [] } = await chrome.storage.local.get(INDEX_KEY);
   const next = index.filter((k) => k !== key);
   next.push(key);
@@ -153,16 +166,22 @@ async function putCache(key, entry) {
     await chrome.storage.local.set({ [key]: entry, [INDEX_KEY]: next });
   } catch {
     // Kota vb. hatada önbelleği tamamen boşaltıp devam et.
-    await clearCache();
+    await clearCacheUnlocked();
     return;
   }
   if (evicted.length) await chrome.storage.local.remove(evicted);
 }
 
-async function clearCache() {
-  const all = await chrome.storage.local.get(null);
-  const keys = Object.keys(all).filter((k) => k.startsWith(CACHE_PREFIX));
-  await chrome.storage.local.remove([...keys, INDEX_KEY]);
+function clearCache() {
+  return withCacheLock(clearCacheUnlocked);
+}
+
+async function clearCacheUnlocked() {
+  // Yalnızca anahtar adları gerekir; büyük ağaç yanıtlarını belleğe çekme.
+  const keys = chrome.storage.local.getKeys
+    ? await chrome.storage.local.getKeys()
+    : Object.keys(await chrome.storage.local.get(null));
+  await chrome.storage.local.remove([...keys.filter((k) => k.startsWith(CACHE_PREFIX)), INDEX_KEY]);
 }
 
 // ---- Popup yardımcıları ----------------------------------------------------

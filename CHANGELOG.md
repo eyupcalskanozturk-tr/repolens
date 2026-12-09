@@ -1,5 +1,24 @@
 # Değişiklik Günlüğü
 
+## 1.1.0 — 2026-12-09
+
+### Stabilite
+- Özellikler artık paralel çalışıyor: "About" bölümü geç geldiğinde VS Code butonu ve ağaç 6 saniyeye kadar gecikiyordu
+- URL değişmeden tetiklenen onarım turları devam eden yüklemeyi iptal etmiyor
+- Eklenti güncellenince eski sekmeler eklediklerini temizleyip sessizce duruyor
+- Service worker önbellek yazımları sıraya alındı (LRU dizini yarış durumu)
+- `feature/x` gibi eğik çizgili dallar GitHub'ın gömülü `refInfo` verisiyle doğru çözülüyor
+- Aktif dosyaya kaydırma artık sayfayı kaydırmıyor, yalnızca paneli
+- Dar pencerelerde (<1012 px) panel kapalı başlıyor
+- Repo değiştiğinde eski ağaç yanıtı yeni repoyu ezmiyor
+
+### Tasarım
+- Rozetler: kesik çerçeveli haplar yerine değer + etiketten oluşan sade istatistik ızgarası
+- Ağaç: girinti çizgileri, dosya türüne göre renkli ikonlar, sahip avatarı, dal ve dosya sayısı başlıkta
+- Arama: eşleşen harfler vurgulanıyor
+- Popup: sistem temasını izliyor (açık/koyu), numaralar yerine özellik ikonları, Chrome'un eklenti sayfası yazı tipi küçültmesi düzeltildi
+- Koyu temada altın tonları ayrı ayarlandı
+
 ## 1.0.0 — 2026-12-04
 
 İlk sürüm.

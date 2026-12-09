@@ -256,7 +256,85 @@
     return API_ALLOW.some((re) => re.test(path));
   }
 
+  /**
+   * Dosya adından ikon rengi için tür çıkarır (VS Code dosya ikonlarına benzer gruplama).
+   */
+  const SPECIAL_FILES = new Map([
+    ['package.json', 'npm'], ['package-lock.json', 'lock'], ['yarn.lock', 'lock'], ['pnpm-lock.yaml', 'lock'],
+    ['bun.lockb', 'lock'], ['composer.lock', 'lock'], ['cargo.lock', 'lock'],
+    ['dockerfile', 'docker'], ['docker-compose.yml', 'docker'], ['docker-compose.yaml', 'docker'],
+    ['.gitignore', 'git'], ['.gitattributes', 'git'], ['.gitmodules', 'git'],
+    ['license', 'license'], ['license.md', 'license'], ['license.txt', 'license'], ['copying', 'license'],
+    ['readme', 'readme'], ['readme.md', 'readme'], ['readme.txt', 'readme'],
+    ['makefile', 'shell'],
+  ]);
+  const EXT_KINDS = {
+    js: 'js', mjs: 'js', cjs: 'js', jsx: 'react',
+    ts: 'ts', mts: 'ts', cts: 'ts', tsx: 'react',
+    json: 'json', jsonc: 'json', json5: 'json',
+    md: 'md', mdx: 'md', markdown: 'md', rst: 'md',
+    css: 'css', scss: 'css', sass: 'css', less: 'css',
+    html: 'html', htm: 'html', vue: 'vue', svelte: 'svelte', astro: 'html',
+    py: 'py', pyi: 'py', ipynb: 'py',
+    go: 'go', rs: 'rust', java: 'java', kt: 'java', kts: 'java', scala: 'java',
+    cs: 'cs', fs: 'cs', vb: 'cs', csproj: 'cs', sln: 'cs', xaml: 'cs',
+    php: 'php', rb: 'ruby', swift: 'swift', dart: 'dart', move: 'move', sol: 'move',
+    c: 'c', h: 'c', cpp: 'c', cc: 'c', hpp: 'c',
+    sh: 'shell', bash: 'shell', zsh: 'shell', ps1: 'shell', bat: 'shell', cmd: 'shell',
+    yml: 'yaml', yaml: 'yaml', toml: 'yaml', ini: 'yaml', env: 'yaml', xml: 'yaml', editorconfig: 'yaml',
+    png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', svg: 'image', webp: 'image', ico: 'image', avif: 'image',
+    sql: 'sql', db: 'sql', mdf: 'sql',
+    zip: 'archive', gz: 'archive', tar: 'archive', rar: 'archive', '7z': 'archive',
+    txt: 'text', log: 'text', csv: 'text',
+  };
+
+  function fileKind(name) {
+    const lower = String(name || '').toLowerCase();
+    if (SPECIAL_FILES.has(lower)) return SPECIAL_FILES.get(lower);
+    if (lower.startsWith('.env')) return 'yaml';
+    if (lower.startsWith('dockerfile')) return 'docker';
+    const dot = lower.lastIndexOf('.');
+    if (dot === -1) return 'file';
+    return EXT_KINDS[lower.slice(dot + 1)] || (dot === 0 ? 'yaml' : 'file');
+  }
+
+  /**
+   * Arama sonucunda vurgulanacak karakter aralıkları ([başlangıç, bitiş) çiftleri).
+   * Önce ardışık eşleşme, yoksa alt dizi harfleri.
+   */
+  function matchRanges(text, query) {
+    const s = String(text || '').toLowerCase();
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return [];
+    const at = s.indexOf(q);
+    if (at !== -1) return [[at, at + q.length]];
+    const ranges = [];
+    let i = 0;
+    for (let j = 0; j < s.length && i < q.length; j++) {
+      if (s[j] !== q[i]) continue;
+      const last = ranges[ranges.length - 1];
+      if (last && last[1] === j) last[1] = j + 1;
+      else ranges.push([j, j + 1]);
+      i++;
+    }
+    return i === q.length ? ranges : [];
+  }
+
+  /** GitHub'ın sayfaya gömdüğü React verisinden ref adını çıkarır (yoksa ''). */
+  function refFromEmbeddedData(json) {
+    const m = /"refInfo":\{"name":("(?:[^"\\]|\\.)*")/.exec(String(json || ''));
+    if (!m) return '';
+    try {
+      return JSON.parse(m[1]);
+    } catch {
+      return '';
+    }
+  }
+
   return {
+    fileKind,
+    matchRanges,
+    refFromEmbeddedData,
     parseRoute,
     resolveRefPath,
     encodePath,

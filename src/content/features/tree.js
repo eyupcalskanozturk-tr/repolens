@@ -4,7 +4,7 @@
  * - Tek istekte tüm ağaç (git/trees?recursive=1); dev repolarda (truncated) klasörler tıklandıkça yüklenir.
  * - Klasör içerikleri ilk açılışta render edilir: 100k dosyalı repolarda da sayfa donmaz.
  * - Açık dosya vurgulanır, üst klasörleri otomatik açılır.
- * - Hızlı arama (bulanık), klavye ile gezinme (↑ ↓ ← → Enter, Esc).
+ * - Hızlı arama (bulanık, eşleşen harfler vurgulu), klavye ile gezinme (↑ ↓ ← → Enter, Esc).
  * - Panel <html>'in doğrudan çocuğudur: GitHub'ın Turbo geçişlerinde <body> değişse de durum korunur.
  */
 (() => {
@@ -12,8 +12,9 @@
   const RL = window.RepoLens;
   const Core = window.RepoLensCore;
 
-  const MIN_W = 200;
+  const MIN_W = 220;
   const MAX_W = 640;
+  const NARROW = 1012; // GitHub'ın "lg" kırılımı; altında panel içeriğin üstüne biner
 
   const state = {
     key: '', // owner/repo@ref
@@ -24,28 +25,30 @@
     lazy: false,
     files: [],
     activePath: '',
+    highlighted: '',
     loading: null,
     ui: null, // { treeOpen, treeWidth }
     nodes: new WeakMap(), // <details> → node
   };
 
   let els = null;
+  let reload = () => {};
 
   // ---- İskelet -------------------------------------------------------------
 
+  function iconButton(icon, label, onClick) {
+    return RL.el('button', { className: 'rl-tree__iconbtn', type: 'button', title: label, 'aria-label': label, on: { click: onClick } }, RL.icon(icon));
+  }
+
   function createPanel() {
-    const title = RL.el('a', { className: 'rl-tree__repo', href: '/' });
-    const branch = RL.el('span', { className: 'rl-tree__branch', title: RL.t('treeBranch') }, RL.icon('branch', 12), RL.el('span'));
-    const closeBtn = RL.el(
-      'button',
-      { className: 'rl-tree__iconbtn', type: 'button', title: RL.t('treeHide'), 'aria-label': RL.t('treeHide'), on: { click: () => setOpen(false) } },
-      RL.icon('sidebar'),
-    );
-    const collapseBtn = RL.el(
-      'button',
-      { className: 'rl-tree__iconbtn', type: 'button', title: RL.t('treeCollapseAll'), 'aria-label': RL.t('treeCollapseAll'), on: { click: collapseAll } },
-      RL.icon('triangleDown'),
-    );
+    const avatar = RL.el('img', { className: 'rl-tree__avatar', alt: '', width: 20, height: 20, loading: 'lazy', hidden: true });
+    const owner = RL.el('span', { className: 'rl-tree__owner' });
+    const repo = RL.el('strong', { className: 'rl-tree__reponame' });
+    const title = RL.el('a', { className: 'rl-tree__repo', href: '/' }, avatar, RL.el('span', { className: 'rl-tree__repotext' }, owner, RL.el('span', { className: 'rl-tree__slash' }, ' / '), repo));
+    const branchName = RL.el('span');
+    const branch = RL.el('span', { className: 'rl-tree__branch', title: RL.t('treeBranch') }, RL.icon('branch', 12), branchName);
+    const count = RL.el('span', { className: 'rl-tree__count' });
+
     const search = RL.el('input', {
       className: 'rl-tree__search',
       type: 'search',
@@ -55,7 +58,7 @@
       autocomplete: 'off',
     });
     const body = RL.el('div', { className: 'rl-tree__body', role: 'tree', 'aria-label': RL.t('treeLabel') });
-    const results = RL.el('div', { className: 'rl-tree__results', role: 'listbox', hidden: true });
+    const results = RL.el('div', { className: 'rl-tree__results', role: 'listbox', 'aria-label': RL.t('treeSearch'), hidden: true });
     const status = RL.el('div', { className: 'rl-tree__status', 'aria-live': 'polite' });
     const resizer = RL.el('div', { className: 'rl-tree__resizer', role: 'separator', 'aria-orientation': 'vertical', title: RL.t('treeResize') });
 
@@ -65,8 +68,14 @@
       RL.el(
         'header',
         { className: 'rl-tree__header' },
-        RL.el('div', { className: 'rl-tree__titlebar' }, RL.el('span', { className: 'rl-tree__label' }, RL.t('treeTitle')), collapseBtn, closeBtn),
-        RL.el('div', { className: 'rl-tree__meta' }, title, branch),
+        RL.el(
+          'div',
+          { className: 'rl-tree__titlebar' },
+          title,
+          iconButton('foldUp', RL.t('treeCollapseAll'), collapseAll),
+          iconButton('sidebar', RL.t('treeHide'), () => setOpen(false)),
+        ),
+        RL.el('div', { className: 'rl-tree__meta' }, branch, count),
         RL.el('label', { className: 'rl-tree__searchwrap' }, RL.icon('search', 14), search),
       ),
       body,
@@ -87,8 +96,9 @@
     results.addEventListener('keydown', onResultsKey);
     body.addEventListener('toggle', onToggle, true);
     resizer.addEventListener('pointerdown', startResize);
+    resizer.addEventListener('dblclick', () => setWidth(300, true));
 
-    return { panel, toggle, title, branch, search, body, results, status };
+    return { panel, toggle, title, avatar, owner, repo, branchName, count, search, body, results, status };
   }
 
   function mount() {
@@ -101,18 +111,18 @@
 
   function applyUi() {
     const html = document.documentElement;
-    const { treeOpen, treeWidth } = state.ui;
-    html.style.setProperty('--rl-tree-w', `${clampWidth(treeWidth)}px`);
+    const open = !!state.ui.treeOpen;
+    html.style.setProperty('--rl-tree-w', `${clampWidth(state.ui.treeWidth)}px`);
     html.classList.add('rl-tree-on');
-    html.classList.toggle('rl-tree-open', !!treeOpen);
-    els.panel.hidden = !treeOpen;
-    els.toggle.hidden = !!treeOpen;
+    html.classList.toggle('rl-tree-open', open);
+    els.panel.hidden = !open;
+    els.toggle.hidden = open;
   }
 
-  function setOpen(open) {
+  function setOpen(open, { persist = true } = {}) {
     state.ui.treeOpen = open;
     applyUi();
-    RL.saveUiState({ treeOpen: open });
+    if (persist) RL.saveUiState({ treeOpen: open });
     if (open) els.search.focus({ preventScroll: true });
   }
 
@@ -120,23 +130,34 @@
     return Math.min(MAX_W, Math.max(MIN_W, Number(w) || 300));
   }
 
+  function setWidth(w, persist) {
+    state.ui.treeWidth = clampWidth(w);
+    document.documentElement.style.setProperty('--rl-tree-w', `${state.ui.treeWidth}px`);
+    if (persist) RL.saveUiState({ treeWidth: state.ui.treeWidth });
+  }
+
   function startResize(e) {
+    if (e.button !== 0) return;
     e.preventDefault();
     const handle = e.currentTarget;
     handle.setPointerCapture(e.pointerId);
     document.documentElement.classList.add('rl-resizing');
+    let frame = 0;
     const move = (ev) => {
-      state.ui.treeWidth = clampWidth(ev.clientX);
-      document.documentElement.style.setProperty('--rl-tree-w', `${state.ui.treeWidth}px`);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setWidth(ev.clientX, false));
     };
     const up = () => {
+      cancelAnimationFrame(frame);
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', up);
       document.documentElement.classList.remove('rl-resizing');
       RL.saveUiState({ treeWidth: state.ui.treeWidth });
     };
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', up);
   }
 
   // ---- Veri ------------------------------------------------------------------
@@ -145,31 +166,52 @@
     return `repos/${state.owner}/${state.repo}/git/trees/${encodeURIComponent(sha)}${recursive ? '?recursive=1' : ''}`;
   }
 
-  async function loadTree(owner, repo, ref, fallbackRef) {
+  function setHeader(owner, repo, avatarUrl) {
+    els.owner.textContent = owner;
+    els.repo.textContent = repo;
+    els.title.href = `/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+    els.title.title = `${owner}/${repo}`;
+    if (avatarUrl) {
+      const u = new URL(avatarUrl);
+      u.searchParams.set('s', '40');
+      els.avatar.src = u.href;
+      els.avatar.hidden = false;
+    } else {
+      els.avatar.hidden = true;
+    }
+  }
+
+  async function loadTree({ owner, repo, ref, fallbackRef, avatarUrl }) {
+    const myKey = state.key;
     state.owner = owner;
     state.repo = repo;
     state.ref = ref;
     state.root = null;
     state.files = [];
     state.lazy = false;
+    state.highlighted = '';
 
-    els.title.textContent = `${owner} / ${repo}`;
-    els.title.href = `/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-    els.title.title = `${owner}/${repo}`;
-    setStatus(RL.t('treeLoading'));
+    setHeader(owner, repo, avatarUrl);
+    els.branchName.textContent = ref;
+    els.count.textContent = '';
+    setStatus('');
     els.body.replaceChildren(skeleton());
+    els.body.setAttribute('aria-busy', 'true');
 
     let res = await RL.api(treePath(ref, true));
     if (!res.ok && fallbackRef && fallbackRef !== ref && res.error?.code === 'not_found') {
       state.ref = ref = fallbackRef;
       res = await RL.api(treePath(ref, true));
     }
-    els.branch.lastChild.textContent = state.ref;
+    if (state.key !== myKey) return; // bu arada başka repoya geçildi
+    els.branchName.textContent = state.ref;
+    els.body.removeAttribute('aria-busy');
 
     if (!res.ok) return showError(res.error);
 
     if (res.data.truncated) {
       const shallow = await RL.api(treePath(ref, false));
+      if (state.key !== myKey) return;
       if (!shallow.ok) return showError(shallow.error);
       state.root = { name: '', path: '', type: 'tree', children: Core.childrenFromShallow('', shallow.data.tree) };
       state.lazy = true;
@@ -178,16 +220,21 @@
     }
     state.files = Core.flattenFiles(state.root);
 
-    els.body.replaceChildren(renderChildren(state.root, 0));
-    updateStatus(res.stale ? res.error : null);
+    if (!state.root.children.length) {
+      els.body.replaceChildren(RL.el('div', { className: 'rl-tree__empty' }, RL.t('errEmptyRepo')));
+    } else {
+      els.body.replaceChildren(renderChildren(state.root, 0));
+    }
+    updateCount();
+    const notes = [];
+    if (state.lazy) notes.push(RL.t('treeLazy'));
+    if (res.stale) notes.push(RL.errorText(res.error));
+    setStatus(notes.join(' '));
+    if (els.search.value.trim()) runSearch(els.search.value);
   }
 
-  function updateStatus(warning) {
-    const parts = [];
-    if (state.lazy) parts.push(RL.t('treeLazy'));
-    else parts.push(RL.t('treeFileCount', [state.files.length.toLocaleString(RL.locale)]));
-    if (warning) parts.push(RL.errorText(warning));
-    setStatus(parts.join(' · '));
+  function updateCount() {
+    els.count.textContent = state.lazy ? '' : RL.t('treeFileCount', [state.files.length.toLocaleString(RL.locale)]);
   }
 
   function setStatus(text) {
@@ -196,14 +243,12 @@
 
   function showError(error) {
     setStatus('');
-    const retry = RL.el('button', { className: 'rl-btn', type: 'button', on: { click: () => reload() } }, RL.t('retry'));
-    const settings = RL.el(
-      'button',
-      { className: 'rl-btn rl-btn--ghost', type: 'button', on: { click: openOptions } },
-      RL.t('openSettings'),
-    );
-    const actions = RL.el('div', { className: 'rl-tree__actions' }, retry);
-    if (['rate_limited', 'not_found', 'bad_token'].includes(error?.code)) actions.append(settings);
+    els.count.textContent = '';
+    els.body.removeAttribute('aria-busy');
+    const actions = RL.el('div', { className: 'rl-tree__actions' }, RL.el('button', { className: 'rl-btn', type: 'button', on: { click: () => reload() } }, RL.t('retry')));
+    if (['rate_limited', 'not_found', 'bad_token'].includes(error?.code)) {
+      actions.append(RL.el('button', { className: 'rl-btn rl-btn--ghost', type: 'button', on: { click: openOptions } }, RL.t('openSettings')));
+    }
     els.body.replaceChildren(RL.el('div', { className: 'rl-tree__error', role: 'alert' }, RL.el('p', {}, RL.errorText(error)), actions));
   }
 
@@ -217,33 +262,40 @@
 
   function skeleton() {
     const wrap = RL.el('div', { className: 'rl-tree__skeleton', 'aria-hidden': 'true' });
-    for (let i = 0; i < 9; i++) wrap.append(RL.el('div', { style: { width: `${45 + ((i * 37) % 45)}%` } }));
+    for (let i = 0; i < 10; i++) {
+      const row = RL.el('div', {}, RL.el('span'), RL.el('span', { style: { width: `${38 + ((i * 37) % 45)}%` } }));
+      row.style.setProperty('--rl-depth', i % 4 === 3 ? 1 : 0);
+      wrap.append(row);
+    }
     return wrap;
   }
 
-  let reload = () => {};
-
   // ---- Render ----------------------------------------------------------------
 
+  function repoBase() {
+    return `/${encodeURIComponent(state.owner)}/${encodeURIComponent(state.repo)}`;
+  }
+
   function fileHref(path) {
-    return `/${encodeURIComponent(state.owner)}/${encodeURIComponent(state.repo)}/blob/${Core.encodePath(state.ref)}/${Core.encodePath(path)}`;
+    return `${repoBase()}/blob/${Core.encodePath(state.ref)}/${Core.encodePath(path)}`;
   }
 
   function treeHref(path) {
-    return `/${encodeURIComponent(state.owner)}/${encodeURIComponent(state.repo)}/tree/${Core.encodePath(state.ref)}/${Core.encodePath(path)}`;
+    return `${repoBase()}/tree/${Core.encodePath(state.ref)}/${Core.encodePath(path)}`;
   }
 
   function renderChildren(node, depth) {
-    const frag = RL.el('div', { className: 'rl-tree__group', role: 'group' });
-    for (const child of node.children || []) frag.append(renderNode(child, depth));
-    return frag;
+    const group = RL.el('div', { className: 'rl-tree__group', role: 'group' });
+    group.style.setProperty('--rl-depth', depth);
+    for (const child of node.children || []) group.append(renderNode(child, depth));
+    return group;
   }
 
   function renderNode(node, depth) {
     if (node.type === 'tree') {
       const summary = RL.el(
         'summary',
-        { className: 'rl-row', role: 'treeitem', 'aria-expanded': 'false', title: node.path },
+        { className: 'rl-row rl-row--dir', role: 'treeitem', 'aria-expanded': 'false', title: node.path },
         RL.icon('chevron', 12, 'rl-chevron'),
         RL.icon('folder', 16, 'rl-ic-folder'),
         RL.el('span', { className: 'rl-name' }, node.name),
@@ -261,10 +313,10 @@
         role: 'treeitem',
         href: isSub ? treeHref(node.path) : fileHref(node.path),
         title: node.path,
-        dataset: { path: node.path },
+        dataset: { path: node.path, kind: isSub ? 'submodule' : Core.fileKind(node.name) },
       },
       RL.el('span', { className: 'rl-chevron-spacer' }),
-      RL.icon(isSub ? 'submodule' : 'file', 16, isSub ? 'rl-ic-sub' : 'rl-ic-file'),
+      RL.icon(isSub ? 'submodule' : 'file', 16, 'rl-ic-file'),
       RL.el('span', { className: 'rl-name' }, node.name),
     );
     a.style.setProperty('--rl-depth', depth);
@@ -287,10 +339,8 @@
       loading.remove();
       if (!res.ok) {
         delete details.dataset.rendered;
-        const err = RL.el('div', { className: 'rl-row rl-muted' }, RL.errorText(res.error));
-        err.style.setProperty('--rl-depth', depth);
-        details.append(err);
-        setTimeout(() => err.remove(), 4000);
+        details.open = false;
+        setStatus(RL.errorText(res.error));
         return;
       }
       node.children = Core.childrenFromShallow(node.path, res.data.tree);
@@ -320,31 +370,55 @@
     }
   }
 
+  /** Satırı panel içinde görünür yapar; sayfanın kendisini kaydırmaz. */
+  function revealRow(row) {
+    const body = els.body;
+    const r = row.getBoundingClientRect();
+    const b = body.getBoundingClientRect();
+    if (r.top >= b.top && r.bottom <= b.bottom) return;
+    body.scrollTop += r.top - b.top - (b.height - r.height) / 2;
+  }
+
   async function highlight(path) {
     // Aynı sayfada tekrar çağrıldıysa (React yeniden çizimi) kullanıcının kaydırmasını bozma.
     const marker = `${state.key}:${path}`;
-    if (state.highlighted === marker && (!path || els.body.querySelector('[aria-current="page"]'))) return;
+    if (state.highlighted === marker) return;
     state.highlighted = marker;
     state.activePath = path;
     els.body.querySelectorAll('[aria-current="page"]').forEach((n) => n.removeAttribute('aria-current'));
     if (!path || !state.root) return;
     await expandTo(path);
+    if (state.activePath !== path) return;
     const target =
       els.body.querySelector(`a.rl-file[data-path="${CSS.escape(path)}"]`) ||
       findDir(path)?.querySelector(':scope > summary');
     if (target) {
       target.setAttribute('aria-current', 'page');
-      const r = target.getBoundingClientRect();
-      const b = els.body.getBoundingClientRect();
-      if (r.top < b.top || r.bottom > b.bottom) target.scrollIntoView({ block: 'center' });
+      revealRow(target);
     }
   }
 
   function collapseAll() {
     els.body.querySelectorAll('details.rl-dir[open]').forEach((d) => (d.open = false));
+    els.body.scrollTop = 0;
   }
 
   // ---- Arama -----------------------------------------------------------------
+
+  /** Metni eşleşen aralıklarla <mark> içeren düğümlere böler (innerHTML kullanmadan). */
+  function highlighted(text, query) {
+    const ranges = Core.matchRanges(text, query);
+    if (!ranges.length) return [text];
+    const out = [];
+    let pos = 0;
+    for (const [s, e] of ranges) {
+      if (s > pos) out.push(text.slice(pos, s));
+      out.push(RL.el('mark', { className: 'rl-mark' }, text.slice(s, e)));
+      pos = e;
+    }
+    out.push(text.slice(pos));
+    return out;
+  }
 
   function runSearch(q) {
     const query = q.trim();
@@ -362,12 +436,15 @@
     els.results.replaceChildren(
       ...hits.map((p) => {
         const slash = p.lastIndexOf('/');
+        const name = p.slice(slash + 1);
+        // Önce dosya adında vurgula; eşleşme yolda kalıyorsa klasör kısmında vurgula.
+        const inName = Core.matchRanges(name, query).length > 0;
         return RL.el(
           'a',
-          { className: 'rl-result', href: fileHref(p), role: 'option', title: p },
-          RL.icon('file', 14, 'rl-ic-file'),
-          RL.el('span', { className: 'rl-name' }, p.slice(slash + 1)),
-          slash > 0 ? RL.el('span', { className: 'rl-dirname' }, p.slice(0, slash)) : null,
+          { className: 'rl-result', href: fileHref(p), role: 'option', title: p, dataset: { kind: Core.fileKind(name) } },
+          RL.icon('file', 16, 'rl-ic-file'),
+          RL.el('span', { className: 'rl-name' }, inName ? highlighted(name, query) : name),
+          slash > 0 ? RL.el('span', { className: 'rl-dirname' }, inName ? p.slice(0, slash) : highlighted(p.slice(0, slash), query)) : null,
         );
       }),
     );
@@ -375,11 +452,17 @@
 
   function onSearchKey(e) {
     if (e.key === 'Escape') {
-      els.search.value = '';
-      runSearch('');
+      if (els.search.value) {
+        els.search.value = '';
+        runSearch('');
+      } else {
+        els.search.blur();
+      }
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      const first = (els.results.hidden ? els.body : els.results).querySelector('a, summary');
+      const first = els.results.hidden
+        ? [...els.body.querySelectorAll('summary.rl-row, a.rl-row')].find(RL.isVisible)
+        : els.results.querySelector('a');
       first?.focus();
     } else if (e.key === 'Enter' && !els.results.hidden) {
       const first = els.results.querySelector('a');
@@ -436,11 +519,27 @@
         parent?.firstElementChild?.focus();
         break;
       }
+      case 'Home':
+        e.preventDefault();
+        rows[0]?.focus();
+        break;
+      case 'End':
+        e.preventDefault();
+        rows[rows.length - 1]?.focus();
+        break;
       case 'Escape':
         els.search.focus();
         break;
       default:
     }
+  }
+
+  // ---- Ref tespiti ------------------------------------------------------------
+
+  /** GitHub'ın gömülü React verisindeki ref (eğik çizgili dal adları için ipucu). */
+  function pageRefHint() {
+    const script = document.querySelector('script[data-target="react-app.embeddedData"]');
+    return script ? Core.refFromEmbeddedData(script.textContent) : '';
   }
 
   // ---- Özellik kaydı ---------------------------------------------------------
@@ -458,40 +557,47 @@
       const { route, settings } = ctx;
       if (!settings.tree || route.kind !== 'repo') return teardown();
 
-      state.ui = state.ui || (await RL.loadUiState());
+      if (!state.ui) {
+        state.ui = await RL.loadUiState();
+        // Dar ekranda panel içeriğin üstünü kapatır: bu oturum için kapalı başla (tercih değişmez).
+        if (window.innerWidth < NARROW) state.ui.treeOpen = false;
+      }
       mount();
 
       const res = await ctx.repo;
       if (ctx.signal.aborted) return;
       if (!res?.ok) {
-        if (state.key !== `${route.owner}/${route.repo}@?`) {
-          state.key = `${route.owner}/${route.repo}@?`;
+        const errKey = `${route.owner}/${route.repo}@?`;
+        if (state.key !== errKey) {
+          state.key = errKey;
           state.root = null;
+          setHeader(route.owner, route.repo, '');
+          els.branchName.textContent = '—';
           reload = () => {
             state.key = '';
             document.dispatchEvent(new CustomEvent('repolens:refresh'));
           };
-          els.title.textContent = `${route.owner} / ${route.repo}`;
           showError(res?.error);
         }
         return;
       }
 
-      const defaultBranch = res.data.default_branch;
-      const owner = res.data.owner?.login || route.owner;
-      const repo = res.data.name || route.repo;
+      const d = res.data;
+      const defaultBranch = d.default_branch;
+      const owner = d.owner?.login || route.owner;
+      const repo = d.name || route.repo;
       let ref = defaultBranch;
       let path = '';
       if ((route.section === 'blob' || route.section === 'tree') && route.rest.length) {
-        const known = [defaultBranch, state.ref].filter(Boolean);
-        ({ ref, path } = Core.resolveRefPath(route.rest, known));
+        ({ ref, path } = Core.resolveRefPath(route.rest, [defaultBranch, state.ref, pageRefHint()]));
       }
 
       const key = `${owner}/${repo}@${ref}`;
       // Repo/ref değişmedikçe yeniden yükleme yok (hata durumunda da: tekrar deneme butonla).
       if (state.key !== key) {
         state.key = key;
-        reload = () => (state.loading = loadTree(owner, repo, ref, defaultBranch));
+        const args = { owner, repo, ref, fallbackRef: defaultBranch, avatarUrl: d.owner?.avatar_url };
+        reload = () => (state.loading = loadTree(args));
         reload();
       }
       await state.loading;

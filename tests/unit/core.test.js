@@ -112,3 +112,30 @@ test('isAllowedApiPath: yalnızca izin verilen API yolları', () => {
   assert.ok(!Core.isAllowedApiPath('https://evil.example/repos/a/b'));
   assert.ok(!Core.isAllowedApiPath(42));
 });
+
+test('fileKind: uzantı ve özel dosya adları', () => {
+  assert.equal(Core.fileKind('index.js'), 'js');
+  assert.equal(Core.fileKind('App.TSX'), 'react');
+  assert.equal(Core.fileKind('package.json'), 'npm');
+  assert.equal(Core.fileKind('tsconfig.json'), 'json');
+  assert.equal(Core.fileKind('Dockerfile.prod'), 'docker');
+  assert.equal(Core.fileKind('LICENSE'), 'license');
+  assert.equal(Core.fileKind('.env.local'), 'yaml');
+  assert.equal(Core.fileKind('.prettierrc'), 'yaml');
+  assert.equal(Core.fileKind('Program.cs'), 'cs');
+  assert.equal(Core.fileKind('sources'), 'file');
+  assert.equal(Core.fileKind('weird.xyz'), 'file');
+});
+
+test('matchRanges: ardışık ve alt dizi vurgusu', () => {
+  assert.deepEqual(Core.matchRanges('Navbar.jsx', 'bar'), [[3, 6]]);
+  assert.deepEqual(Core.matchRanges('src/nav/index.js', 'snidx'), [[0, 1], [4, 5], [8, 9], [10, 11], [12, 13]]);
+  assert.deepEqual(Core.matchRanges('abc', 'zz'), []);
+  assert.deepEqual(Core.matchRanges('abc', ''), []);
+});
+
+test('refFromEmbeddedData: GitHub gömülü verisinden ref adı', () => {
+  assert.equal(Core.refFromEmbeddedData('{"x":1,"refInfo":{"name":"feature/x","canEdit":false}}'), 'feature/x');
+  assert.equal(Core.refFromEmbeddedData('{"refInfo":{"name":"we\\"ird"}}'), 'we"ird');
+  assert.equal(Core.refFromEmbeddedData('{"nothing":true}'), '');
+});

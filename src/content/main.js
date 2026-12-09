@@ -2,10 +2,15 @@
  * Orkestratör: rota değişimini izler, ayarları uygular, özellikleri çalıştırır.
  *
  * GitHub bir SPA gibi davranır (Turbo + React Router): sayfa yenilenmeden URL değişir.
- * Bu yüzden üç kaynaktan sinyal toplanır:
+ * Sinyaller:
  *   1) turbo:load / turbo:render / popstate / pageshow olayları
- *   2) DOM değişimleri (MutationObserver) → URL değiştiyse yeniden çalıştır,
- *      değişmediyse eklenen elemanlar silinmiş mi diye kontrol et (React yeniden render edebilir)
+ *   2) DOM değişimleri (MutationObserver):
+ *      - URL değiştiyse → tam çalıştırma (önceki çalıştırma iptal edilir)
+ *      - URL aynıysa   → "onarım": React bir bölümü yeniden çizip eklediğimiz elemanı
+ *                         sildiyse geri ekle. Devam eden çalıştırmayı asla iptal etmez.
+ *
+ * Özellikler birbirini beklemez (paralel çalışır): rozetlerin "About" bölümünü
+ * beklemesi butonun veya ağacın gecikmesine yol açmaz.
  */
 (() => {
   'use strict';
@@ -19,6 +24,8 @@
   let settings = { ...RL.DEFAULT_SETTINGS };
   let lastUrl = '';
   let controller = null;
+  let running = 0;
+  let stopped = false;
   const repoCache = new Map(); // "owner/repo" → Promise<{ok,data}>
 
   function repoInfo(owner, repo, force = false) {
@@ -27,13 +34,18 @@
       const p = RL.api(`repos/${owner}/${repo}`, { force });
       repoCache.set(key, p);
       // Hatalı yanıtları kalıcı tutma: bir sonraki gezinmede tekrar denensin.
-      p.then((r) => !r.ok && setTimeout(() => repoCache.get(key) === p && repoCache.delete(key), 30000));
+      p.then((r) => {
+        if (!r.ok) setTimeout(() => repoCache.get(key) === p && repoCache.delete(key), 30000);
+        if (r.error?.code === 'extension_reloaded') shutdown();
+      });
     }
     return repoCache.get(key);
   }
 
   async function run({ force = false } = {}) {
-    if (!document.body) return;
+    if (stopped || !document.body) return;
+    if (!RL.alive()) return shutdown();
+
     lastUrl = location.href;
     controller?.abort();
     controller = new AbortController();
@@ -46,62 +58,89 @@
       repo: route.kind === 'repo' ? repoInfo(route.owner, route.repo, force) : null,
     };
 
+    running++;
+    try {
+      await Promise.all(
+        RL.features.map(async (f) => {
+          try {
+            await f.apply(ctx);
+          } catch (err) {
+            console.warn(`[RepoLens] ${f.id}:`, err);
+          }
+        }),
+      );
+    } finally {
+      running--;
+    }
+  }
+
+  /** Eklenti güncellendi/kaldırıldı: eski sekmedeki betik sessizce kendini kapatır. */
+  function shutdown() {
+    if (stopped) return;
+    stopped = true;
+    observer?.disconnect();
+    controller?.abort();
     for (const f of RL.features) {
       try {
-        await f.apply(ctx);
-      } catch (err) {
-        console.warn(`[RepoLens] ${f.id}:`, err);
+        f.teardown();
+      } catch {
+        /* yok say */
       }
-      if (ctx.signal.aborted) return;
     }
   }
 
   // ---- Gezinme sinyalleri ------------------------------------------------------
 
   const scheduleRun = RL.debounce(() => run(), 60);
-  // URL aynı ama React bölümü yeniden çizdiyse eksik elemanları geri ekle.
-  const scheduleHeal = RL.debounce(() => run(), 400);
-
-  function onMutation() {
-    if (location.href !== lastUrl) scheduleRun();
-    else scheduleHeal();
-  }
+  const scheduleHeal = RL.debounce(() => {
+    if (location.href !== lastUrl) run();
+    else if (!running) run();
+  }, 400);
 
   ['turbo:load', 'turbo:render', 'pageshow'].forEach((ev) => document.addEventListener(ev, scheduleRun));
   window.addEventListener('popstate', scheduleRun);
   document.addEventListener('repolens:refresh', () => run({ force: true }));
 
+  const OWN = '.rl-tree, .rl-vscode, .rl-badges';
   let observer = null;
   function observe() {
+    if (stopped) return;
     observer?.disconnect();
     observer = new MutationObserver((records) => {
-      // Kendi elemanlarımızdaki değişiklikleri yok say (sonsuz döngüyü önler).
-      for (const r of records) {
+      if (location.href !== lastUrl) return scheduleRun();
+      // Yalnızca bizim eklediğimiz elemanlar → yok say (sonsuz döngüyü önler).
+      // Bizim elemanımız silindiyse → onarım gerekir.
+      const foreign = records.some((r) => {
         const t = r.target;
-        if (t.nodeType === 1 && t.closest?.('.rl-tree, .rl-vscode, .rl-badges')) continue;
-        onMutation();
-        return;
-      }
+        if (t.nodeType === 1 && t.closest?.(OWN)) return false;
+        const onlyOursAdded = r.removedNodes.length === 0 && [...r.addedNodes].every((n) => n.nodeType === 1 && n.matches?.(OWN));
+        return !onlyOursAdded;
+      });
+      if (foreign) scheduleHeal();
     });
     observer.observe(document.body, { childList: true, subtree: true });
   }
 
   // ---- Ayarlar ve mesajlar -------------------------------------------------------
 
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'sync' && changes.settings) {
-      settings = { ...RL.DEFAULT_SETTINGS, ...(changes.settings.newValue || {}) };
-      run();
-    }
-    if (area === 'local' && changes.token) {
-      repoCache.clear();
-      run({ force: true });
-    }
-  });
+  try {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === 'sync' && changes.settings) {
+        settings = { ...RL.DEFAULT_SETTINGS, ...(changes.settings.newValue || {}) };
+        run();
+      }
+      if (area === 'local' && changes.token) {
+        repoCache.clear();
+        run({ force: true });
+      }
+    });
 
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg?.type === 'toggleTree') RL.features.find((f) => f.id === 'tree')?.toggle?.();
-  });
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (msg?.type === 'toggleTree') RL.features.find((f) => f.id === 'tree')?.toggle?.();
+    });
+  } catch {
+    stopped = true;
+  }
 
   // ---- Başlat ------------------------------------------------------------------
 
@@ -119,5 +158,5 @@
     run();
   }
 
-  start();
+  if (!stopped) start();
 })();

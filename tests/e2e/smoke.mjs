@@ -46,18 +46,20 @@ try {
   // ① + ② + ③ repo ana sayfası
   await page.goto(`https://github.com/${REPO}`, { waitUntil: 'domcontentloaded' });
   // GitHub "About" bölümünü dar ve geniş düzen için iki kez çizer; biri gizlidir → "attached" bekle.
-  const badges = await page.waitForSelector('.rl-badges .rl-badge', { state: 'attached', timeout: 20000 }).catch(() => null);
+  const badges = await page.waitForSelector('.rl-badges .rl-stat', { state: 'attached', timeout: 20000 }).catch(() => null);
   const badgeTexts = await page.$$eval('.rl-badges', (boxes) => {
     const box = boxes.find((b) => b.getClientRects().length) || boxes[0];
-    return box ? [...box.querySelectorAll('.rl-badge')].map((x) => x.textContent.trim()) : [];
+    return box ? [...box.querySelectorAll('.rl-stat')].map((x) => x.querySelector('.rl-stat__num').textContent.trim()) : [];
   });
-  check('① Rozetler eklendi', !!badges && badgeTexts.length >= 5, badgeTexts.slice(0, 6).join(' | '));
+  check('① Rozetler eklendi', !!badges && badgeTexts.length === 6, badgeTexts.slice(0, 6).join(' | '));
   const visibleBadges = await page.$$eval('.rl-badges', (n) => n.filter((x) => x.getClientRects().length).length);
   check('① Rozetler görünür', visibleBadges >= 1, `${visibleBadges} görünür kutu`);
 
   const tree = await page.waitForSelector('#rl-tree .rl-tree__group .rl-row', { timeout: 20000 }).catch(() => null);
-  const status = await page.textContent('#rl-tree .rl-tree__status').catch(() => '');
-  check('② Dosya ağacı yüklendi', !!tree, status);
+  const count = await page.textContent('#rl-tree .rl-tree__count').catch(() => '');
+  check('② Dosya ağacı yüklendi', !!tree, count);
+  const kinds = await page.$$eval('#rl-tree a.rl-file', (n) => [...new Set(n.map((a) => a.dataset.kind))]);
+  check('② Dosya türü renkleri', kinds.some((k) => k !== 'file'), kinds.join(', '));
   const bodyMargin = await page.evaluate(() => getComputedStyle(document.body).marginLeft);
   check('② Sayfa içeriği panel kadar sağa kaydı', parseInt(bodyMargin, 10) >= 200, bodyMargin);
 
@@ -106,6 +108,49 @@ try {
   check('② Panel gizlenebiliyor', hidden && toggleVisible);
   await page.click('.rl-tree-toggle');
   check('② Panel geri açılıyor', !(await page.$eval('#rl-tree', (n) => n.hidden)));
+
+  // Stabilite: issue sayfasında (rozet yok) buton ve ağaç beklemeden gelmeli
+  const t0 = Date.now();
+  await page.goto(`https://github.com/${REPO}/issues`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#rl-vscode', { state: 'attached', timeout: 10000 });
+  const buttonMs = Date.now() - t0;
+  check('Stabilite: buton rozetleri beklemiyor', buttonMs < 5000, `${buttonMs} ms`);
+
+  // Stabilite: başka bir repoya SPA geçişi → ağaç yeni repoya geçmeli
+  const OTHER = process.env.OTHER || 'sindresorhus/ky';
+  await page.goto(`https://github.com/${OTHER}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction((o) => document.querySelector('#rl-tree .rl-tree__repo')?.title === o && document.querySelector('#rl-tree a.rl-file'), OTHER, { timeout: 20000 }).catch(() => {});
+  const treeRepo = await page.$eval('#rl-tree .rl-tree__repo', (n) => n.title).catch(() => '');
+  const badgeKey = await page.$eval('.rl-badges', (n) => n.dataset.key).catch(() => '');
+  check('Stabilite: repo değişince ağaç + rozetler güncellendi', treeRepo === OTHER && badgeKey === OTHER, `${treeRepo} / ${badgeKey}`);
+  const dupes = await page.$$eval('#rl-tree, #rl-vscode', (n) => n.length);
+  check('Stabilite: çift eleman yok', dupes === 2, `${dupes}`);
+
+  // Koyu tema ekran görüntüsü
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(`https://github.com/${REPO}/blob/main/package.json`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#rl-tree [aria-current="page"]', { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(shots, '7-dark-blob.png') });
+  await page.goto(`https://github.com/${REPO}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.rl-badges .rl-stat', { state: 'attached', timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(shots, '8-dark-home.png') });
+  const darkBadge = await page.$$eval('.rl-badges', (b) => {
+    const box = b.find((x) => x.getClientRects().length);
+    return box ? getComputedStyle(box.querySelector('.rl-stat')).backgroundColor : '';
+  });
+  check('Koyu tema: rozetler koyu zeminde', /rgb\((\d{1,2}), (\d{1,2}), (\d{1,2})\)/.test(darkBadge), darkBadge);
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  // Dar ekran: panel kapalı başlamalı (yeni sekme = yeni betik örneği)
+  const narrow = await context.newPage();
+  await narrow.setViewportSize({ width: 900, height: 800 });
+  await narrow.goto(`https://github.com/${REPO}`, { waitUntil: 'domcontentloaded' });
+  await narrow.waitForSelector('.rl-tree-toggle', { state: 'attached', timeout: 10000 }).catch(() => {});
+  const narrowState = await narrow.evaluate(() => ({ panelHidden: document.getElementById('rl-tree')?.hidden, margin: getComputedStyle(document.body).marginLeft }));
+  check('Dar ekran: panel kapalı, içerik kaymıyor', narrowState.panelHidden === true && narrowState.margin === '0px', JSON.stringify(narrowState));
+  await narrow.close();
 
   // ④ profil
   await page.goto(`https://github.com/${USER}`, { waitUntil: 'domcontentloaded' });

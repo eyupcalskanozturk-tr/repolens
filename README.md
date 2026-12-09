@@ -15,8 +15,8 @@
 
 | # | Özellik | Nerede |
 | --- | --- | --- |
-| ① | **Repo istatistik rozetleri**: boyut, son push, açık issue+PR, yıldız, fork, lisans. Rozetler ilgili sayfaya bağlantı verir. | Repo ana sayfası → "About" bölümü |
-| ② | **VS Code tarzı dosya ağacı**: aranabilir, yeniden boyutlandırılabilir, açık dosyayı vurgular, klavyeyle gezilir. | Tüm repo sayfaları → solda sabit panel |
+| ① | **Repo istatistikleri**: son push, boyut, açık issue+PR, yıldız, fork, lisans. Kutucuklar ilgili sayfaya gider. | Repo ana sayfası → "About" bölümü |
+| ② | **VS Code tarzı dosya ağacı**: girinti çizgileri, dosya türüne göre renkli ikonlar, eşleşmeleri vurgulayan arama, açık dosya vurgusu, klavyeyle gezinme, yeniden boyutlandırma. | Tüm repo sayfaları → solda sabit panel |
 | ③ | **VS Code'da aç**: tek tıkla vscode.dev; menüden github.dev veya masaüstü VS Code'da klonlama. Açık dosya/klasör/PR korunur. | Tüm repo sayfaları → sağ alt köşe |
 | ④ | **Altın katkı grafiği**: yeşil kareler altın olur. Açık temada soluk→koyu altın, koyu temada bronz→neon. | Profil sayfaları |
 
@@ -25,6 +25,9 @@ Her özellik eklenti menüsünden ayrı ayrı açılıp kapatılabilir; değişi
 <p>
   <img src="docs/screenshots/search.png" width="49%" alt="Dosya arama" />
   <img src="docs/screenshots/vscode-menu.png" width="49%" alt="VS Code menüsü" />
+</p>
+<p>
+  <img src="docs/screenshots/dark-blob.png" width="100%" alt="Koyu tema: dosya sayfası" />
 </p>
 <p>
   <img src="docs/screenshots/gold-graph.png" width="64%" alt="Altın katkı grafiği" />
@@ -47,10 +50,10 @@ Edge, Brave, Opera, Arc gibi Chromium tabanlı tarayıcılarda da aynı adımlar
 | --- | --- |
 | Ağacı aç/kapat | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> ya da paneldeki gizle düğmesi (kısayol `chrome://extensions/shortcuts` üzerinden değiştirilebilir) |
 | Dosya ara | Paneldeki arama kutusu; <kbd>↓</kbd> sonuçlara geçer, <kbd>Enter</kbd> ilk sonucu açar, <kbd>Esc</kbd> temizler |
-| Ağaçta gezin | <kbd>↑</kbd> <kbd>↓</kbd> satırlar, <kbd>→</kbd> klasörü aç, <kbd>←</kbd> kapat / üst klasöre çık |
-| Panel genişliği | Panelin sağ kenarını sürükle (200–640 px, hatırlanır) |
+| Ağaçta gezin | <kbd>↑</kbd> <kbd>↓</kbd> satırlar, <kbd>→</kbd> klasörü aç, <kbd>←</kbd> kapat / üst klasöre çık, <kbd>Home</kbd> <kbd>End</kbd> |
+| Panel genişliği | Panelin sağ kenarını sürükle (220–640 px, hatırlanır); çift tık varsayılana döndürür |
 
-RepoLens paneli açıkken GitHub'ın kendi dosya ağacı gizlenir; panel kapatılınca geri gelir.
+RepoLens paneli açıkken GitHub'ın kendi dosya ağacı gizlenir; panel kapatılınca geri gelir. 1012 px'ten dar pencerelerde panel kapalı başlar ve açılınca içeriğin üzerine biner.
 
 ## GitHub API limiti ve token
 
@@ -84,7 +87,7 @@ repolens/
 │  └─ popup/                  Eklenti menüsü + ayarlar sayfası
 ├─ tests/
 │  ├─ unit/                   node:test, core.js için
-│  └─ e2e/smoke.mjs           Playwright: eklentiyi gerçek Chromium'a yükleyip canlı github.com'da 18 kontrol
+│  └─ e2e/smoke.mjs           Playwright: eklentiyi gerçek Chromium'a yükleyip canlı github.com'da 24 kontrol (açık + koyu tema, dar ekran, SPA geçişleri)
 └─ scripts/                   check · build-zip · make-icons
 ```
 
@@ -95,6 +98,10 @@ repolens/
 - **GitHub'ın değişen class adlarına dayanıklı.** GitHub'ın yeni React arayüzündeki class adları hash'lidir (ör. `sidebarSection__oqw6Y8`). Rozetler "About" başlığından yola çıkılarak yerleştirilir ve eski arayüz için yedek seçici vardır. React bir bölümü yeniden çizip eklenen elemanları silerse orkestratör bunu fark edip yeniden ekler.
 - **Dev repolar.** `git/trees?recursive=1` yanıtı `truncated` gelirse ağaç tembel moda geçer: klasörler açıldıkça yüklenir. Klasör içerikleri her durumda ilk açılışta çizilir, böylece 100 bin dosyalı repolarda da sayfa donmaz.
 - **Turbo geçişleri.** Panel ve buton `<html>`'in doğrudan çocuğudur. Turbo `<body>`'yi değiştirdiğinde ağacın açık klasörleri ve kaydırma konumu korunur.
+- **Özellikler birbirini beklemez.** Her özellik paralel çalışır; "About" bölümü geç gelse bile ağaç ve buton hemen görünür. URL değişmeden tetiklenen onarım turları devam eden yüklemeyi iptal etmez.
+- **Eğik çizgili dallar.** `feature/x` gibi dal adları, GitHub'ın sayfaya gömdüğü `refInfo` verisiyle doğru ayrıştırılır.
+- **Eklenti güncellemesi.** Eski sekmelerdeki betik bağlantısını kaybettiğini fark edip eklediği her şeyi temizler ve durur.
+- **Önbellek tutarlılığı.** Service worker'daki önbellek dizini yazımları sıraya alınır; eşzamanlı istekler LRU dizinini bozmaz.
 
 ## Geliştirme
 
