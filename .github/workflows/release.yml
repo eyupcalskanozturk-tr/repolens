@@ -1,0 +1,32 @@
+name: Release
+
+# v1.2.0 gibi bir etiket gönderildiğinde mağaza paketini üretip GitHub sürümüne ekler.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Etiket manifest sürümüyle aynı mı
+        run: |
+          v=$(node -p "require('./manifest.json').version")
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "Etiket $GITHUB_REF_NAME, manifest v$v"; exit 1; }
+      - run: npm run build
+      - name: Sürüm notlarını CHANGELOG'dan çıkar
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" 'index($0, "## " v " ") == 1 {on=1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
+          test -s notes.md || echo "RepoLens $GITHUB_REF_NAME" > notes.md
+      - name: GitHub sürümü oluştur
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "RepoLens $GITHUB_REF_NAME" --notes-file notes.md

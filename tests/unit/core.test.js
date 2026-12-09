@@ -139,3 +139,15 @@ test('refFromEmbeddedData: GitHub gömülü verisinden ref adı', () => {
   assert.equal(Core.refFromEmbeddedData('{"refInfo":{"name":"we\\"ird"}}'), 'we"ird');
   assert.equal(Core.refFromEmbeddedData('{"nothing":true}'), '');
 });
+
+test('formatBytes ve dosya boyutu ağaca taşınır', () => {
+  assert.equal(Core.formatBytes(512, 'en'), '512 B');
+  assert.equal(Core.formatBytes(4300, 'en'), '4.2 KB');
+  assert.equal(Core.formatBytes(250 * 1024, 'en'), '250 KB');
+  assert.equal(Core.formatBytes(3 * 1024 * 1024, 'en'), '3 MB');
+  assert.equal(Core.formatBytes(undefined, 'en'), '');
+  const root = Core.buildTree([{ path: 'a.js', type: 'blob', size: 10 }, { path: 'b.js', type: 'blob' }]);
+  assert.equal(root.children[0].size, 10);
+  assert.equal('size' in root.children[1], false);
+  assert.equal(Core.childrenFromShallow('', [{ path: 'x', type: 'blob', size: 7 }])[0].size, 7);
+});

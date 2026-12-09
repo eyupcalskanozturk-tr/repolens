@@ -101,6 +101,7 @@
         path: e.path,
         type: e.type === 'commit' ? 'commit' : 'blob',
         sha: e.sha,
+        ...(Number.isFinite(e.size) ? { size: e.size } : {}),
       });
     }
     sortTree(root);
@@ -132,6 +133,7 @@
         path: prefix + e.path,
         type: e.type === 'tree' ? 'tree' : e.type === 'commit' ? 'commit' : 'blob',
         sha: e.sha,
+        ...(Number.isFinite(e.size) ? { size: e.size } : {}),
         ...(e.type === 'tree' ? { children: null } : {}),
       }))
       .sort(compareNodes);
@@ -187,10 +189,17 @@
   function formatSize(kb, locale = 'en') {
     const nf = (max) => new Intl.NumberFormat(locale, { maximumFractionDigits: max });
     if (!Number.isFinite(kb) || kb < 0) return '—';
-    if (kb < 1024) return `${nf(0).format(kb)} KB`;
+    if (kb < 1024) return `${nf(kb < 10 ? 1 : 0).format(kb)} KB`;
     const mb = kb / 1024;
     if (mb < 1024) return `${nf(mb < 10 ? 1 : 0).format(mb)} MB`;
     return `${nf(1).format(mb / 1024)} GB`;
+  }
+
+/** Bayt cinsinden boyut (git/trees "size" alanı baytır). */
+  function formatBytes(bytes, locale = 'en') {
+    if (!Number.isFinite(bytes) || bytes < 0) return '';
+    if (bytes < 1024) return `${new Intl.NumberFormat(locale).format(bytes)} B`;
+    return formatSize(bytes / 1024, locale);
   }
 
   function formatCount(n, locale = 'en') {
@@ -343,6 +352,7 @@
     flattenFiles,
     searchPaths,
     formatSize,
+    formatBytes,
     formatCount,
     relativeTime,
     editorUrls,

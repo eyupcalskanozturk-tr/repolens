@@ -316,6 +316,65 @@ html.rl-resizing * {
   scrollbar-width: thin;
 }
 
+.rl-tree__body {
+  position: relative;
+}
+
+/* Satır üzerine gelince sağda beliren "yolu kopyala" düğmesi */
+.rl-rowaction {
+  position: absolute;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--rl-border);
+  border-radius: 6px;
+  background: var(--rl-bg);
+  color: var(--rl-fg-muted);
+  cursor: pointer;
+}
+
+.rl-rowaction[hidden] {
+  display: none;
+}
+
+.rl-rowaction:hover {
+  color: var(--rl-fg);
+}
+
+.rl-tree__refresh[aria-busy="true"] svg {
+  animation: rl-spin 0.9s linear infinite;
+}
+
+@keyframes rl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rl-tree__toast {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--rl-fg);
+  color: var(--rl-bg);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+}
+
+.rl-tree__toast[hidden] {
+  display: none;
+}
+
 .rl-tree details {
   margin: 0;
 }

@@ -40,6 +40,8 @@ try {
   check('Service worker yüklendi', !!extId, extId);
 
   const page = await context.newPage();
+  page.setDefaultNavigationTimeout(60000); // canlı GitHub zaman zaman yavaş
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://github.com' });
   page.on('console', (m) => m.type() === 'error' && /RepoLens|rl-/.test(m.text()) && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
 
@@ -94,6 +96,32 @@ try {
   await page.screenshot({ path: path.join(shots, '3-search.png') });
   await page.fill('#rl-tree .rl-tree__search', '');
 
+  // ② Yolu kopyala (satır düğmesi) + boyut ipucu
+  const fileRow = page.locator('#rl-tree a.rl-file[data-path="package.json"]');
+  await fileRow.hover();
+  await page.click('#rl-tree .rl-rowaction');
+  await page.waitForSelector('#rl-tree .rl-tree__toast:not([hidden])', { timeout: 3000 }).catch(() => {});
+  const toast = await page.$eval('#rl-tree .rl-tree__toast', (n) => (n.hidden ? '' : n.textContent));
+  const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+  check('② Yolu kopyala', toast.includes('package.json') && clip === 'package.json', `${toast} / pano: ${clip}`);
+  const sizeTitle = await fileRow.getAttribute('title');
+  check('② Dosya boyutu ipucu', /·\s[\d.,]+\s(B|KB|MB)/.test(sizeTitle || ''), sizeTitle);
+
+  // ② Açık klasörler sayfa yenilenince hatırlanır
+  const dirPath = await page.$eval('#rl-tree details.rl-dir:not([open])', (d) => d.dataset.path);
+  await page.click(`#rl-tree details.rl-dir[data-path="${dirPath}"] > summary`);
+  await page.waitForTimeout(500);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#rl-tree a.rl-file', { timeout: 15000 });
+  await page.waitForTimeout(800);
+  const reopened = await page.$eval(`#rl-tree details.rl-dir[data-path="${dirPath}"]`, (d) => d.open).catch(() => false);
+  check('② Açık klasörler hatırlanıyor', reopened, dirPath);
+
+  // ② Yenile düğmesi
+  await page.click('#rl-tree .rl-tree__refresh');
+  await page.waitForFunction(() => !document.querySelector('#rl-tree .rl-tree__refresh[aria-busy]') && document.querySelector('#rl-tree a.rl-file'), null, { timeout: 15000 });
+  check('② Yenile düğmesi ağacı yeniden yüklüyor', true);
+
   // ③ menü
   await page.click('#rl-vscode .rl-vscode__caret');
   const menuItems = await page.$$eval('#rl-vscode .rl-vscode__item', (n) => n.map((x) => x.href));
@@ -119,7 +147,7 @@ try {
   // Stabilite: başka bir repoya SPA geçişi → ağaç yeni repoya geçmeli
   const OTHER = process.env.OTHER || 'sindresorhus/ky';
   await page.goto(`https://github.com/${OTHER}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction((o) => document.querySelector('#rl-tree .rl-tree__repo')?.title === o && document.querySelector('#rl-tree a.rl-file'), OTHER, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction((o) => document.querySelector('#rl-tree .rl-tree__repo')?.title === o && document.querySelector('#rl-tree a.rl-file') && document.querySelector('.rl-badges')?.dataset.key === o, OTHER, { timeout: 20000 }).catch(() => {});
   const treeRepo = await page.$eval('#rl-tree .rl-tree__repo', (n) => n.title).catch(() => '');
   const badgeKey = await page.$eval('.rl-badges', (n) => n.dataset.key).catch(() => '');
   check('Stabilite: repo değişince ağaç + rozetler güncellendi', treeRepo === OTHER && badgeKey === OTHER, `${treeRepo} / ${badgeKey}`);
@@ -133,7 +161,7 @@ try {
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(shots, '7-dark-blob.png') });
   await page.goto(`https://github.com/${REPO}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('.rl-badges .rl-stat', { state: 'attached', timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => [...document.querySelectorAll('.rl-badges .rl-stat')].some((n) => n.getClientRects().length), null, { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(shots, '8-dark-home.png') });
   const darkBadge = await page.$$eval('.rl-badges', (b) => {

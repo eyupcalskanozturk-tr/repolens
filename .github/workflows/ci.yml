@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Bağımlılık gerekmez: kontrol, birim testleri ve paketleme yalnızca Node'un kendisini kullanır.
+      - name: Manifest, dil dosyaları ve sözdizimi
+        run: npm run check
+      - name: Birim testleri
+        run: npm test
+      - name: Paket
+        run: node scripts/build-zip.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: repolens-zip
+          path: dist/*.zip
+          if-no-files-found: error

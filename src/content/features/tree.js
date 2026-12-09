@@ -27,6 +27,7 @@
     activePath: '',
     highlighted: '',
     loading: null,
+    force: false, // bir sonraki yüklemede önbelleği atla (Yenile düğmesi)
     ui: null, // { treeOpen, treeWidth }
     nodes: new WeakMap(), // <details> → node
   };
@@ -61,6 +62,15 @@
     const results = RL.el('div', { className: 'rl-tree__results', role: 'listbox', 'aria-label': RL.t('treeSearch'), hidden: true });
     const status = RL.el('div', { className: 'rl-tree__status', 'aria-live': 'polite' });
     const resizer = RL.el('div', { className: 'rl-tree__resizer', role: 'separator', 'aria-orientation': 'vertical', title: RL.t('treeResize') });
+    const refreshBtn = iconButton('sync', RL.t('treeRefresh'), refresh);
+    refreshBtn.classList.add('rl-tree__refresh');
+    // Fareyle üzerine gelinen / klavyeyle odaklanan satırın sağında tek bir "yolu kopyala" düğmesi
+    const rowAction = RL.el(
+      'button',
+      { className: 'rl-rowaction', type: 'button', tabIndex: -1, title: RL.t('treeCopyPath'), 'aria-label': RL.t('treeCopyPath'), hidden: true },
+      RL.icon('copy', 14),
+    );
+    const toast = RL.el('div', { className: 'rl-tree__toast', role: 'status', 'aria-live': 'polite', hidden: true });
 
     const panel = RL.el(
       'aside',
@@ -72,6 +82,7 @@
           'div',
           { className: 'rl-tree__titlebar' },
           title,
+          refreshBtn,
           iconButton('foldUp', RL.t('treeCollapseAll'), collapseAll),
           iconButton('sidebar', RL.t('treeHide'), () => setOpen(false)),
         ),
@@ -81,8 +92,10 @@
       body,
       results,
       status,
+      toast,
       resizer,
     );
+    body.append(rowAction);
 
     const toggle = RL.el(
       'button',
@@ -97,8 +110,17 @@
     body.addEventListener('toggle', onToggle, true);
     resizer.addEventListener('pointerdown', startResize);
     resizer.addEventListener('dblclick', () => setWidth(300, true));
+    body.addEventListener('pointerover', (e) => showRowAction(e.target.closest?.('.rl-row:not(.rl-muted)')));
+    body.addEventListener('pointerleave', () => showRowAction(null));
+    body.addEventListener('focusin', (e) => showRowAction(e.target.closest?.('.rl-row')));
+    body.addEventListener('scroll', () => showRowAction(null), { passive: true });
+    rowAction.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      copyPath(rowAction.dataset.path);
+    });
 
-    return { panel, toggle, title, avatar, owner, repo, branchName, count, search, body, results, status };
+    return { panel, toggle, title, avatar, owner, repo, branchName, count, search, body, results, status, toast, rowAction, refreshBtn };
   }
 
   function mount() {
@@ -181,8 +203,19 @@
     }
   }
 
-  async function loadTree({ owner, repo, ref, fallbackRef, avatarUrl }) {
+  async function loadTree({ owner, repo, ref, fallbackRef, avatarUrl, since }) {
     const myKey = state.key;
+    const force = state.force;
+    state.force = false;
+    els.refreshBtn.setAttribute('aria-busy', 'true');
+    try {
+      await loadTreeInner({ owner, repo, ref, fallbackRef, avatarUrl, since, force, myKey });
+    } finally {
+      if (state.key === myKey) els.refreshBtn.removeAttribute('aria-busy');
+    }
+  }
+
+  async function loadTreeInner({ owner, repo, ref, fallbackRef, avatarUrl, since, force, myKey }) {
     state.owner = owner;
     state.repo = repo;
     state.ref = ref;
@@ -195,13 +228,14 @@
     els.branchName.textContent = ref;
     els.count.textContent = '';
     setStatus('');
-    els.body.replaceChildren(skeleton());
+    setBody(skeleton());
     els.body.setAttribute('aria-busy', 'true');
 
-    let res = await RL.api(treePath(ref, true));
+    const opts = { force, since };
+    let res = await RL.api(treePath(ref, true), opts);
     if (!res.ok && fallbackRef && fallbackRef !== ref && res.error?.code === 'not_found') {
       state.ref = ref = fallbackRef;
-      res = await RL.api(treePath(ref, true));
+      res = await RL.api(treePath(ref, true), opts);
     }
     if (state.key !== myKey) return; // bu arada başka repoya geçildi
     els.branchName.textContent = state.ref;
@@ -210,7 +244,7 @@
     if (!res.ok) return showError(res.error);
 
     if (res.data.truncated) {
-      const shallow = await RL.api(treePath(ref, false));
+      const shallow = await RL.api(treePath(ref, false), opts);
       if (state.key !== myKey) return;
       if (!shallow.ok) return showError(shallow.error);
       state.root = { name: '', path: '', type: 'tree', children: Core.childrenFromShallow('', shallow.data.tree) };
@@ -221,9 +255,9 @@
     state.files = Core.flattenFiles(state.root);
 
     if (!state.root.children.length) {
-      els.body.replaceChildren(RL.el('div', { className: 'rl-tree__empty' }, RL.t('errEmptyRepo')));
+      setBody(RL.el('div', { className: 'rl-tree__empty' }, RL.t('errEmptyRepo')));
     } else {
-      els.body.replaceChildren(renderChildren(state.root, 0));
+      setBody(renderChildren(state.root, 0));
     }
     updateCount();
     const notes = [];
@@ -231,6 +265,13 @@
     if (res.stale) notes.push(RL.errorText(res.error));
     setStatus(notes.join(' '));
     if (els.search.value.trim()) runSearch(els.search.value);
+    await restoreOpen();
+  }
+
+  /** Ağaç gövdesini değiştirir; satır eylem düğmesini korur. */
+  function setBody(...nodes) {
+    els.rowAction.hidden = true;
+    els.body.replaceChildren(...nodes, els.rowAction);
   }
 
   function updateCount() {
@@ -249,7 +290,7 @@
     if (['rate_limited', 'not_found', 'bad_token'].includes(error?.code)) {
       actions.append(RL.el('button', { className: 'rl-btn rl-btn--ghost', type: 'button', on: { click: openOptions } }, RL.t('openSettings')));
     }
-    els.body.replaceChildren(RL.el('div', { className: 'rl-tree__error', role: 'alert' }, RL.el('p', {}, RL.errorText(error)), actions));
+    setBody(RL.el('div', { className: 'rl-tree__error', role: 'alert' }, RL.el('p', {}, RL.errorText(error)), actions));
   }
 
   function openOptions() {
@@ -312,7 +353,7 @@
         className: 'rl-row rl-file',
         role: 'treeitem',
         href: isSub ? treeHref(node.path) : fileHref(node.path),
-        title: node.path,
+        title: Number.isFinite(node.size) ? `${node.path} · ${Core.formatBytes(node.size, RL.locale)}` : node.path,
         dataset: { path: node.path, kind: isSub ? 'submodule' : Core.fileKind(node.name) },
       },
       RL.el('span', { className: 'rl-chevron-spacer' }),
@@ -354,6 +395,48 @@
     if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('rl-dir')) return;
     d.firstElementChild?.setAttribute('aria-expanded', String(d.open));
     if (d.open) ensureRendered(d);
+    if (!state.restoring) saveOpen();
+  }
+
+  // ---- Açık klasör hafızası (sekme oturumu boyunca, sayfa yenilense de) ------------
+
+  function openKey() {
+    return `repolens:open:${state.owner}/${state.repo}@${state.ref}`;
+  }
+
+  const saveOpen = RL.debounce(() => {
+    if (!state.root) return;
+    const paths = [...els.body.querySelectorAll('details.rl-dir[open]')].map((d) => d.dataset.path);
+    try {
+      if (paths.length) sessionStorage.setItem(openKey(), JSON.stringify(paths.slice(0, 300)));
+      else sessionStorage.removeItem(openKey());
+    } catch {
+      /* depolama kapalı olabilir */
+    }
+  }, 300);
+
+  async function restoreOpen() {
+    let paths = [];
+    try {
+      paths = JSON.parse(sessionStorage.getItem(openKey()) || '[]');
+    } catch {
+      paths = [];
+    }
+    if (!Array.isArray(paths) || !paths.length) return;
+    // Üst klasörler önce açılsın; tembel modda her klasör bir istek demek → sınırla.
+    paths = paths.filter((p) => typeof p === 'string').sort((a, b) => a.split('/').length - b.split('/').length);
+    if (state.lazy) paths = paths.slice(0, 15);
+    state.restoring = true;
+    try {
+      for (const p of paths) {
+        const d = findDir(p);
+        if (!d) continue;
+        d.open = true;
+        await ensureRendered(d);
+      }
+    } finally {
+      state.restoring = false;
+    }
   }
 
   function findDir(path) {
@@ -396,6 +479,44 @@
       target.setAttribute('aria-current', 'page');
       revealRow(target);
     }
+  }
+
+  function refresh() {
+    state.force = true;
+    state.key = '';
+    document.dispatchEvent(new CustomEvent('repolens:refresh'));
+  }
+
+  function rowPath(row) {
+    if (!row) return '';
+    return row.dataset.path || row.parentElement?.dataset.path || '';
+  }
+
+  function showRowAction(row) {
+    const btn = els.rowAction;
+    const path = rowPath(row);
+    if (!row || !path) {
+      if (!btn.matches(':hover')) btn.hidden = true;
+      return;
+    }
+    const top = row.getBoundingClientRect().top - els.body.getBoundingClientRect().top + els.body.scrollTop;
+    btn.style.top = `${top + 3}px`;
+    btn.dataset.path = path;
+    btn.hidden = false;
+  }
+
+  let toastTimer = 0;
+  function showToast(text) {
+    els.toast.textContent = text;
+    els.toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (els.toast.hidden = true), 1800);
+  }
+
+  async function copyPath(path) {
+    if (!path) return;
+    const ok = await RL.copyText(path);
+    showToast(ok ? RL.t('treeCopied', [path]) : RL.t('treeCopyFailed'));
   }
 
   function collapseAll() {
@@ -530,6 +651,13 @@
       case 'Escape':
         els.search.focus();
         break;
+      case 'c':
+      case 'C':
+        if ((e.ctrlKey || e.metaKey) && !String(window.getSelection())) {
+          e.preventDefault();
+          copyPath(rowPath(cur));
+        }
+        break;
       default:
     }
   }
@@ -592,11 +720,13 @@
         ({ ref, path } = Core.resolveRefPath(route.rest, [defaultBranch, state.ref, pageRefHint()]));
       }
 
-      const key = `${owner}/${repo}@${ref}`;
-      // Repo/ref değişmedikçe yeniden yükleme yok (hata durumunda da: tekrar deneme butonla).
+      // Anahtar push zamanını da içerir: repoya push gelince ağaç kendiliğinden tazelenir.
+      const since = Date.parse(d.pushed_at) || 0;
+      const key = `${owner}/${repo}@${ref}#${since}`;
+      // Repo/ref/push değişmedikçe yeniden yükleme yok (hata durumunda da: tekrar deneme butonla).
       if (state.key !== key) {
         state.key = key;
-        const args = { owner, repo, ref, fallbackRef: defaultBranch, avatarUrl: d.owner?.avatar_url };
+        const args = { owner, repo, ref, fallbackRef: defaultBranch, avatarUrl: d.owner?.avatar_url, since };
         reload = () => (state.loading = loadTree(args));
         reload();
       }

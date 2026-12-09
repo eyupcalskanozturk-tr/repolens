@@ -1,5 +1,18 @@
 # Değişiklik Günlüğü
 
+## 1.2.0 — 2026-12-09
+
+### Yeni
+- Ağaçta yolu kopyala: satırın üzerine gelince beliren düğme ya da odaktaki satırda Ctrl+C
+- Dosya satırlarının ipucunda boyut (ör. `package.json · 4,5 KB`)
+- Açık klasörler sayfa yenilenince hatırlanıyor (sekme oturumu boyunca, repo ve dal başına)
+- Başlıkta "Ağacı yenile" düğmesi: önbelleği atlayıp GitHub'a yeniden sorar
+- GitHub Actions: her push'ta kontrol, birim testleri ve paket; `v*` etiketinde mağaza paketiyle GitHub sürümü
+
+### Düzeltmeler
+- Repoya push gelince ağaç kendiliğinden tazeleniyor. Önceden boş bir repoya ilk push'tan sonra 5 dakika boyunca "Bu repo henüz boş" görünebiliyordu
+- `package.json` ile manifest sürümü farklıysa `npm run check` hata veriyor
+
 ## 1.1.0 — 2026-12-09
 
 ### Stabilite

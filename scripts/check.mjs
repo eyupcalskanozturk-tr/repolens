@@ -29,6 +29,8 @@ for (const f of [...walk('src'), ...walk('scripts'), ...walk('tests')].filter((f
 
 // 2) Manifest
 const manifest = JSON.parse(read('manifest.json'));
+const pkgVersion = JSON.parse(read('package.json')).version;
+if (pkgVersion !== manifest.version) problems.push(`Sürüm: package.json ${pkgVersion}, manifest ${manifest.version}`);
 const referenced = [
   ...Object.values(manifest.icons),
   manifest.background.service_worker,

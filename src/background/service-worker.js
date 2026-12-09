@@ -9,7 +9,7 @@ importScripts('/src/shared/core.js');
 const { isAllowedApiPath } = self.RepoLensCore;
 
 const API_ROOT = 'https://api.github.com/';
-const FRESH_MS = 5 * 60 * 1000; // bu süre içinde ağa hiç çıkma
+const FRESH_MS = 3 * 60 * 1000; // bu süre içinde ağa hiç çıkma
 const MAX_ENTRIES = 80; // önbellekte tutulacak en fazla yanıt
 const CACHE_PREFIX = 'cache:';
 const INDEX_KEY = 'cacheIndex';
@@ -42,7 +42,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id) return false;
 
   const handlers = {
-    api: () => apiGet(msg.path, { force: !!msg.force }),
+    api: () => apiGet(msg.path, { force: !!msg.force, since: Number(msg.since) || 0 }),
     rateLimit: () => getRateLimit(),
     clearCache: () => clearCache().then(() => ({ ok: true })),
     testToken: () => testToken(msg.token),
@@ -82,8 +82,11 @@ async function recordRateLimit(res, authed) {
 
 /**
  * Önbellekli GET. Dönüş: { ok:true, data, stale? } | { ok:false, error:{code,...} }
+ * - force: önbelleği atla, her zaman sunucuya sor (ETag ile)
+ * - since: bu zamandan (ms) önce yazılmış önbellek kaydı bayat sayılır.
+ *          Ağaç için repo'nun pushed_at değeri verilir: push'tan sonra eski ağaç gösterilmez.
  */
-async function apiGet(path, { force = false } = {}) {
+async function apiGet(path, { force = false, since = 0 } = {}) {
   if (!isAllowedApiPath(path)) return { ok: false, error: { code: 'forbidden_path' } };
 
   const key = CACHE_PREFIX + path;
@@ -91,7 +94,8 @@ async function apiGet(path, { force = false } = {}) {
 
   const job = (async () => {
     const cached = (await chrome.storage.local.get(key))[key];
-    if (!force && cached && Date.now() - cached.t < FRESH_MS) {
+    const fresh = cached && Date.now() - cached.t < FRESH_MS && !(since && cached.t < since);
+    if (!force && fresh) {
       return { ok: true, data: cached.data };
     }
 
