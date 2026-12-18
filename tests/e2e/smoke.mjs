@@ -55,12 +55,33 @@ try {
     (m) => m.type() === 'warning' && /RepoLens/.test(m.text()) && warnings.push(m.text().slice(0, 300)),
   );
 
+  /**
+   * Seçiciyi bekler; GitHub ilk açılışta sayfayı yeniden yüklerse ("Execution context was destroyed")
+   * beklemeyi bırakmak yerine süre dolana kadar yeniden dener. Son hatayı da döndürür.
+   */
+  async function waitAttached(selector, timeout = 20000) {
+    const deadline = Date.now() + timeout;
+    let lastError = '';
+    while (Date.now() < deadline) {
+      try {
+        const el = await page.waitForSelector(selector, {
+          state: 'attached',
+          timeout: Math.max(500, deadline - Date.now()),
+        });
+        if (el) return { el, error: '' };
+      } catch (err) {
+        lastError = String(err.message || err).split('\n')[0];
+        await page.waitForTimeout(250).catch(() => {});
+      }
+    }
+    return { el: null, error: lastError };
+  }
+
   // ① + ② + ③ repo ana sayfası
   await page.goto(`https://github.com/${REPO}`, { waitUntil: 'domcontentloaded' });
   // GitHub "About" bölümünü dar ve geniş düzen için iki kez çizer; biri gizlidir → "attached" bekle.
-  const badges = await page
-    .waitForSelector('.rl-badges .rl-stat', { state: 'attached', timeout: 20000 })
-    .catch(() => null);
+  const badgeWait = await waitAttached('.rl-badges .rl-stat');
+  const badges = badgeWait.el;
   const badgeTexts = await page.$$eval('.rl-badges', (boxes) => {
     const box = boxes.find((b) => b.getClientRects().length) || boxes[0];
     return box
@@ -70,7 +91,7 @@ try {
   check(
     '① Rozetler eklendi',
     !!badges && badgeTexts.length === 6,
-    badgeTexts.slice(0, 6).join(' | ') || warnings.join(' / '),
+    badgeTexts.slice(0, 6).join(' | ') || [badgeWait.error, ...warnings].filter(Boolean).join(' / '),
   );
   const visibleBadges = await page.$$eval('.rl-badges', (n) => n.filter((x) => x.getClientRects().length).length);
   check('① Rozetler görünür', visibleBadges >= 1, `${visibleBadges} görünür kutu`);
