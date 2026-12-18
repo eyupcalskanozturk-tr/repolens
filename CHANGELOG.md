@@ -1,5 +1,21 @@
 # Değişiklik Günlüğü
 
+## 1.3.0 — 2026-12-18
+
+### Yeni
+- Yeni ikon: pirinç bir kamera diyaframı (mercek açıklığı); 16 px'de de okunur
+- Popup'ta "Bu sayfa" kartı: açık sekmedeki reponun yıldız, fork, açık issue sayısı, son push zamanı; tek tıkla vscode.dev'de aç (açık dosyayla birlikte) ve klon adresini kopyala. Ek izin istemez: popup, sekmedeki RepoLens betiğine sorar
+- Ağaçta satır menüsü (⋯ düğmesi ya da Shift+F10): yolu kopyala, commit'e sabit kalıcı bağlantıyı kopyala, ham dosyayı aç, üste sabitle
+- Sabitlenen dosyalar: repo başına saklanır, panelin üstünde listelenir
+- Klasör ipucunda toplam dosya sayısı ve boyut (ör. `.github · 6 dosya, 2,2 KB`)
+
+### Düzeltmeler
+- Rozetler bazen hiç görünmüyordu: GitHub "About" bölümünü yeniden çizip rozetleri sildiğinde, o sırada başka bir özellik (ör. ağaç) çalışıyorsa onarım atlanıyor ve bir daha denenmiyordu. Artık iş bitince onarım yeniden deneniyor
+
+### Tasarım
+- Popup sadeleşti: özellik ikonlarının kutuları kalktı, token formu katlanır oldu, pirinç rengi yalnızca birincil düğmede ve açık anahtarlarda
+- Türkçede büyük sayılar "15 B" yerine "15 bin" (bayt sanılmasın)
+
 ## 1.2.0 — 2026-12-09
 
 ### Yeni

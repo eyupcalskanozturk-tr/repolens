@@ -151,3 +151,31 @@ test('formatBytes ve dosya boyutu ağaca taşınır', () => {
   assert.equal('size' in root.children[1], false);
   assert.equal(Core.childrenFromShallow('', [{ path: 'x', type: 'blob', size: 7 }])[0].size, 7);
 });
+
+test('formatCount Türkçede uzun biçim, sumTree ve permalink', () => {
+  assert.equal(Core.formatCount(15000, 'tr'), '15 bin');
+  assert.equal(Core.formatCount(1100, 'tr'), '1,1 bin');
+  const root = Core.sumTree(
+    Core.buildTree([
+      { path: 'src', type: 'tree' },
+      { path: 'src/a.js', type: 'blob', size: 100 },
+      { path: 'src/lib/b.js', type: 'blob', size: 50 },
+      { path: 'readme.md', type: 'blob', size: 10 },
+    ]),
+  );
+  assert.equal(root.files, 3);
+  assert.equal(root.bytes, 160);
+  const src = root.children.find((c) => c.name === 'src');
+  assert.deepEqual([src.files, src.bytes], [2, 150]);
+  assert.equal(Core.permalink('o', 'r', 'abc123', 'docs/a b.md'), 'https://github.com/o/r/blob/abc123/docs/a%20b.md');
+  assert.ok(Core.isAllowedApiPath('repos/o/r/commits/main'));
+  assert.ok(!Core.isAllowedApiPath('repos/o/r/commits/main?per_page=100'));
+});
+
+test('oidFromEmbeddedData yalnızca aynı ref için SHA döner', () => {
+  const sha = '4167819633e1f340d1279e35a9996676dcbbc35f';
+  const json = `{"x":1,"refInfo":{"name":"main","canEdit":false,"currentOid":"${sha}"},"y":2}`;
+  assert.equal(Core.oidFromEmbeddedData(json, 'main'), sha);
+  assert.equal(Core.oidFromEmbeddedData(json, 'dev'), '');
+  assert.equal(Core.oidFromEmbeddedData('{}', 'main'), '');
+});

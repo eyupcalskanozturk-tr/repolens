@@ -17,6 +17,13 @@
     gold: 'M1 2.75C1 1.784 1.784 1 2.75 1h2.5C6.216 1 7 1.784 7 2.75v2.5A1.75 1.75 0 0 1 5.25 7h-2.5A1.75 1.75 0 0 1 1 5.25Zm8 0C9 1.784 9.784 1 10.75 1h2.5c.966 0 1.75.784 1.75 1.75v2.5A1.75 1.75 0 0 1 13.25 7h-2.5A1.75 1.75 0 0 1 9 5.25Zm-8 8C1 9.784 1.784 9 2.75 9h2.5C6.216 9 7 9.784 7 10.75v2.5A1.75 1.75 0 0 1 5.25 15h-2.5A1.75 1.75 0 0 1 1 13.25Zm8 0C9 9.784 9.784 9 10.75 9h2.5c.966 0 1.75.784 1.75 1.75v2.5A1.75 1.75 0 0 1 13.25 15h-2.5A1.75 1.75 0 0 1 9 13.25Z',
   };
   const FEATURES = ['badges', 'tree', 'vscode', 'gold'].map((key) => ({ key }));
+  const STAT_ICONS = {
+    star: 'M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z',
+    fork: 'M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z',
+    issue: 'M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z',
+    push: 'm.427 1.927 1.215 1.215a8.002 8.002 0 1 1-1.6 5.685.75.75 0 1 1 1.493-.154 6.5 6.5 0 1 0 1.18-4.458l1.358 1.358A.25.25 0 0 1 3.896 6H.25A.25.25 0 0 1 0 5.75V2.104a.25.25 0 0 1 .427-.177ZM7.75 4a.75.75 0 0 1 .75.75v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5A.75.75 0 0 1 7.75 4Z',
+  };
+  const Core = window.RepoLensCore;
 
   function svgIcon(d) {
     const ns = 'http://www.w3.org/2000/svg';
@@ -43,6 +50,8 @@
     node.textContent = t(node.dataset.i18n);
   }
   $('token').placeholder = t('tokenPlaceholder');
+  $('token-box').querySelector('summary').id = 'token-summary';
+  $('token').setAttribute('aria-labelledby', 'token-summary');
   $('version').textContent = `v${chrome.runtime.getManifest().version}`;
 
   const send = (msg) =>
@@ -87,6 +96,73 @@
         return li;
       }),
     );
+  }
+
+  // ---- Bu sayfa: açık sekmedeki repo ------------------------------------------------
+
+  async function currentRoute() {
+    try {
+      // ?tab=<id>: uçtan uca testte popup ayrı sekmede açılır, hedef sekme böyle verilir.
+      const forced = Number(new URLSearchParams(location.search).get('tab'));
+      const [tab] = forced ? [{ id: forced }] : await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) return null;
+      // Sekmedeki RepoLens içerik betiğine sor: popup'ın sekme adresini okuma izni gerekmez.
+      const res = await chrome.tabs.sendMessage(tab.id, { type: 'whereAmI' });
+      return res?.route?.kind === 'repo' ? res.route : null;
+    } catch {
+      return null; // GitHub dışı sekme ya da betik yüklenmemiş
+    }
+  }
+
+  const capitalize = (s) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
+
+  function stat(icon, value, label) {
+    const wrap = document.createElement('div');
+    wrap.className = 'stat';
+    const dt = document.createElement('dt');
+    dt.append(svgIcon(STAT_ICONS[icon]), Object.assign(document.createElement('span'), { textContent: label }));
+    const dd = Object.assign(document.createElement('dd'), { textContent: value });
+    wrap.append(dd, dt);
+    return wrap;
+  }
+
+  async function renderHere() {
+    const route = await currentRoute();
+    if (!route) return;
+    const res = await send({ type: 'api', path: `repos/${route.owner}/${route.repo}` });
+    if (!res?.ok) return;
+    const d = res.data;
+    const full = d.full_name || `${route.owner}/${route.repo}`;
+    $('here-empty').hidden = true;
+    $('here-repo').hidden = false;
+    const name = $('here-name');
+    name.textContent = full;
+    name.href = d.html_url || `https://github.com/${full}`;
+    if (d.owner?.avatar_url) {
+      const u = new URL(d.owner.avatar_url);
+      u.searchParams.set('s', '40');
+      $('here-avatar').src = u.href;
+      $('here-avatar').hidden = false;
+    }
+    $('here-private').hidden = !d.private;
+    $('here-desc').textContent = d.description || '';
+    $('here-desc').hidden = !d.description;
+    $('here-stats').replaceChildren(
+      stat('star', Core.formatCount(d.stargazers_count, locale), t('statStars')),
+      stat('fork', Core.formatCount(d.forks_count, locale), t('statForks')),
+      stat('issue', Core.formatCount(d.open_issues_count, locale), t('statOpen')),
+    );
+    $('here-meta').replaceChildren(svgIcon(STAT_ICONS.push), `${capitalize(t('statPush'))}: ${Core.relativeTime(d.pushed_at, Date.now(), locale)}`);
+    $('here-vscode').href = Core.editorUrls(route).vscodeDev;
+    $('here-clone').addEventListener('click', async () => {
+      const url = d.clone_url || `https://github.com/${full}.git`;
+      try {
+        await navigator.clipboard.writeText(url);
+        $('here-status').textContent = t('popupCloneCopied');
+      } catch {
+        $('here-status').textContent = url;
+      }
+    });
   }
 
   // ---- API limiti ----------------------------------------------------------------
@@ -168,6 +244,7 @@
   });
   $('change-shortcut').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
 
+  renderHere();
   renderFeatures();
   renderToken();
   renderRate();

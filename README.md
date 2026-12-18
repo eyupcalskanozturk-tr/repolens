@@ -20,15 +20,15 @@
 | # | Özellik | Nerede |
 | --- | --- | --- |
 | ① | **Repo istatistikleri**: son push, boyut, açık issue+PR, yıldız, fork, lisans. Kutucuklar ilgili sayfaya gider. | Repo ana sayfası → "About" bölümü |
-| ② | **VS Code tarzı dosya ağacı**: girinti çizgileri, dosya türüne göre renkli ikonlar, eşleşmeleri vurgulayan arama, açık dosya vurgusu, yolu kopyalama (Ctrl+C), dosya boyutu ipucu, sayfa yenilense de açık kalan klasörler, klavyeyle gezinme, yeniden boyutlandırma. | Tüm repo sayfaları → solda sabit panel |
+| ② | **VS Code tarzı dosya ağacı**: girinti çizgileri, dosya türüne göre renkli ikonlar, eşleşmeleri vurgulayan arama, açık dosya vurgusu, satır menüsü (yolu ya da commit'e sabit kalıcı bağlantıyı kopyala, ham dosyayı aç, üste sabitle), sabitlenen dosyalar, dosya ve klasör boyutu ipuçları, sayfa yenilense de açık kalan klasörler, klavyeyle gezinme, yeniden boyutlandırma. | Tüm repo sayfaları → solda sabit panel |
 | ③ | **VS Code'da aç**: tek tıkla vscode.dev; menüden github.dev veya masaüstü VS Code'da klonlama. Açık dosya/klasör/PR korunur. | Tüm repo sayfaları → sağ alt köşe |
 | ④ | **Altın katkı grafiği**: yeşil kareler altın olur. Açık temada soluk→koyu altın, koyu temada bronz→neon. | Profil sayfaları |
 
-Her özellik eklenti menüsünden ayrı ayrı açılıp kapatılabilir; değişiklik sayfayı yenilemeden uygulanır.
+Eklenti menüsü açık sekmedeki reponun özetini gösterir: yıldız, fork, açık issue, son push; tek tıkla vscode.dev'de açma ve klon adresini kopyalama. Her özellik buradan ayrı ayrı açılıp kapatılabilir; değişiklik sayfayı yenilemeden uygulanır.
 
 <p>
+  <img src="docs/screenshots/pins.png" width="49%" alt="Sabitlenen dosyalar ve satır menüsü" />
   <img src="docs/screenshots/search.png" width="49%" alt="Dosya arama" />
-  <img src="docs/screenshots/vscode-menu.png" width="49%" alt="VS Code menüsü" />
 </p>
 <p>
   <img src="docs/screenshots/dark-blob.png" width="100%" alt="Koyu tema: dosya sayfası" />
@@ -113,7 +113,7 @@ repolens/
 npm install          # yalnızca Playwright (E2E testi için)
 npm run check        # sözdizimi, manifest dosyaları, dil anahtarları
 npm test             # birim testleri
-npm run test:e2e     # canlı GitHub'da uçtan uca test (HEADED=1 ile pencereyi gösterir)
+npm run test:e2e     # canlı GitHub'da uçtan uca test (HEADED=1 pencereyi gösterir, GITHUB_TOKEN sınırı 5.000'e çıkarır)
 npm run build        # check + test + dist/repolens-<sürüm>.zip (Chrome Web Store paketi)
 ```
 

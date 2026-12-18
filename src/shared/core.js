@@ -204,7 +204,9 @@
 
   function formatCount(n, locale = 'en') {
     if (!Number.isFinite(n)) return '—';
-    return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+    // Türkçede kısa biçim "15 B" bayt gibi okunur; uzun biçim "15 bin" daha açık.
+    const compactDisplay = /^tr\b/i.test(locale) ? 'long' : 'short';
+    return new Intl.NumberFormat(locale, { notation: 'compact', compactDisplay, maximumFractionDigits: 1 }).format(n);
   }
 
   /** "2 gün önce", "yesterday" gibi göreli zaman. */
@@ -256,6 +258,7 @@
   const API_ALLOW = [
     /^repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/,
     /^repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/git\/trees\/[^?#\s]+(\?recursive=1)?$/,
+    /^repos\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/commits\/[^?#\s]+$/,
     /^rate_limit$/,
     /^user$/,
   ];
@@ -330,6 +333,45 @@
   }
 
   /** GitHub'ın sayfaya gömdüğü React verisinden ref adını çıkarır (yoksa ''). */
+  /**
+   * Klasör başına toplam dosya sayısı ve bayt (buildTree çıktısında, yerinde).
+   * Tembel modda alt klasörler bilinmediği için yalnızca tam ağaçta anlamlıdır.
+   */
+  function sumTree(node) {
+    let files = 0;
+    let bytes = 0;
+    for (const c of node.children || []) {
+      if (c.type === 'tree') {
+        sumTree(c);
+        files += c.files || 0;
+        bytes += c.bytes || 0;
+      } else if (c.type === 'blob') {
+        files += 1;
+        bytes += Number.isFinite(c.size) ? c.size : 0;
+      }
+    }
+    node.files = files;
+    node.bytes = bytes;
+    return node;
+  }
+
+  /** Gömülü refInfo'dan commit SHA'sı; yalnızca ref adı eşleşiyorsa. */
+  function oidFromEmbeddedData(json, ref) {
+    const m = /"refInfo":\{([^{}]*)\}/.exec(String(json || ''));
+    if (!m) return '';
+    try {
+      const info = JSON.parse(`{${m[1]}}`);
+      return info.name === ref && /^[0-9a-f]{40}$/.test(info.currentOid || '') ? info.currentOid : '';
+    } catch {
+      return '';
+    }
+  }
+
+  /** Dosyanın değişmeyen (commit'e sabit) GitHub adresi. */
+  function permalink(owner, repo, sha, path) {
+    return `https://github.com/${owner}/${repo}/blob/${sha}/${encodePath(path)}`;
+  }
+
   function refFromEmbeddedData(json) {
     const m = /"refInfo":\{"name":("(?:[^"\\]|\\.)*")/.exec(String(json || ''));
     if (!m) return '';
@@ -344,6 +386,9 @@
     fileKind,
     matchRanges,
     refFromEmbeddedData,
+    sumTree,
+    permalink,
+    oidFromEmbeddedData,
     parseRoute,
     resolveRefPath,
     encodePath,

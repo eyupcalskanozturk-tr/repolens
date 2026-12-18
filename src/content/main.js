@@ -25,6 +25,7 @@
   let lastUrl = '';
   let controller = null;
   let running = 0;
+  let healPending = false; // çalışırken gelen onarım isteği: iş bitince yeniden dene
   let stopped = false;
   const repoCache = new Map(); // "owner/repo" → Promise<{ok,data}>
 
@@ -71,6 +72,12 @@
       );
     } finally {
       running--;
+      // GitHub bir özellik çalışırken eklediğimiz bir elemanı sildiyse (ör. React "About"u yeniden
+      // çizdi) o anki onarım atlanmıştı; sayfa sonra sessiz kalırsa bir daha tetiklenmez.
+      if (!running && healPending) {
+        healPending = false;
+        scheduleHeal();
+      }
     }
   }
 
@@ -93,8 +100,8 @@
 
   const scheduleRun = RL.debounce(() => run(), 60);
   const scheduleHeal = RL.debounce(() => {
-    if (location.href !== lastUrl) run();
-    else if (!running) run();
+    if (location.href !== lastUrl || !running) run();
+    else healPending = true;
   }, 400);
 
   ['turbo:load', 'turbo:render', 'pageshow'].forEach((ev) => document.addEventListener(ev, scheduleRun));
@@ -135,8 +142,11 @@
       }
     });
 
-    chrome.runtime.onMessage.addListener((msg) => {
+    chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+      if (sender.id !== chrome.runtime.id) return;
       if (msg?.type === 'toggleTree') RL.features.find((f) => f.id === 'tree')?.toggle?.();
+      // Popup "Bu sayfa" kartı için: hangi repodayız? (popup'a ek izin gerektirmeden)
+      if (msg?.type === 'whereAmI') reply({ route: parseRoute(location.pathname) });
     });
   } catch {
     stopped = true;

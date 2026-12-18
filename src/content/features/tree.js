@@ -5,6 +5,8 @@
  * - Klasör içerikleri ilk açılışta render edilir: 100k dosyalı repolarda da sayfa donmaz.
  * - Açık dosya vurgulanır, üst klasörleri otomatik açılır.
  * - Hızlı arama (bulanık, eşleşen harfler vurgulu), klavye ile gezinme (↑ ↓ ← → Enter, Esc).
+ * - Satır menüsü (⋯ ya da Shift+F10): yolu / kalıcı bağlantıyı kopyala, ham dosyayı aç, sabitle.
+ * - Sabitlenen dosyalar repo başına saklanır ve panelin üstünde listelenir.
  * - Panel <html>'in doğrudan çocuğudur: GitHub'ın Turbo geçişlerinde <body> değişse de durum korunur.
  */
 (() => {
@@ -28,6 +30,9 @@
     highlighted: '',
     loading: null,
     force: false, // bir sonraki yüklemede önbelleği atla (Yenile düğmesi)
+    pins: [], // bu repoda sabitlenen dosya yolları
+    fileSet: new Set(),
+    oid: '', // state.ref'in commit SHA'sı (kalıcı bağlantı için, ilk ihtiyaçta bulunur)
     ui: null, // { treeOpen, treeWidth }
     nodes: new WeakMap(), // <details> → node
   };
@@ -64,11 +69,19 @@
     const resizer = RL.el('div', { className: 'rl-tree__resizer', role: 'separator', 'aria-orientation': 'vertical', title: RL.t('treeResize') });
     const refreshBtn = iconButton('sync', RL.t('treeRefresh'), refresh);
     refreshBtn.classList.add('rl-tree__refresh');
-    // Fareyle üzerine gelinen / klavyeyle odaklanan satırın sağında tek bir "yolu kopyala" düğmesi
+    // Fareyle üzerine gelinen / klavyeyle odaklanan satırın sağında tek bir "⋯" (işlemler) düğmesi
     const rowAction = RL.el(
       'button',
-      { className: 'rl-rowaction', type: 'button', tabIndex: -1, title: RL.t('treeCopyPath'), 'aria-label': RL.t('treeCopyPath'), hidden: true },
-      RL.icon('copy', 14),
+      { className: 'rl-rowaction', type: 'button', tabIndex: -1, title: RL.t('treeRowMenu'), 'aria-label': RL.t('treeRowMenu'), 'aria-haspopup': 'menu', hidden: true },
+      RL.icon('kebab', 14),
+    );
+    const menu = RL.el('div', { className: 'rl-menu', role: 'menu', 'aria-label': RL.t('treeRowMenu'), hidden: true });
+    const pinsList = RL.el('div', { className: 'rl-pins__list', role: 'list' });
+    const pins = RL.el(
+      'section',
+      { className: 'rl-pins', 'aria-label': RL.t('treePinned'), hidden: true },
+      RL.el('div', { className: 'rl-pins__head' }, RL.icon('pin', 12), RL.el('span', {}, RL.t('treePinned'))),
+      pinsList,
     );
     const toast = RL.el('div', { className: 'rl-tree__toast', role: 'status', 'aria-live': 'polite', hidden: true });
 
@@ -89,10 +102,12 @@
         RL.el('div', { className: 'rl-tree__meta' }, branch, count),
         RL.el('label', { className: 'rl-tree__searchwrap' }, RL.icon('search', 14), search),
       ),
+      pins,
       body,
       results,
       status,
       toast,
+      menu,
       resizer,
     );
     body.append(rowAction);
@@ -113,14 +128,29 @@
     body.addEventListener('pointerover', (e) => showRowAction(e.target.closest?.('.rl-row:not(.rl-muted)')));
     body.addEventListener('pointerleave', () => showRowAction(null));
     body.addEventListener('focusin', (e) => showRowAction(e.target.closest?.('.rl-row')));
-    body.addEventListener('scroll', () => showRowAction(null), { passive: true });
+    body.addEventListener(
+      'scroll',
+      () => {
+        closeMenu();
+        showRowAction(null);
+      },
+      { passive: true },
+    );
     rowAction.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      copyPath(rowAction.dataset.path);
+      if (!menu.hidden && menu.dataset.path === rowAction.dataset.path) return closeMenu();
+      openMenu(rowAction.dataset.path, rowAction.dataset.dir === '1', rowAction);
+    });
+    menu.addEventListener('keydown', onMenuKey);
+    pinsList.addEventListener('click', (e) => {
+      const btn = e.target.closest?.('.rl-pin__remove');
+      if (!btn) return;
+      e.preventDefault();
+      togglePin(btn.dataset.path);
     });
 
-    return { panel, toggle, title, avatar, owner, repo, branchName, count, search, body, results, status, toast, rowAction, refreshBtn };
+    return { panel, toggle, title, avatar, owner, repo, branchName, count, search, body, results, status, toast, rowAction, refreshBtn, menu, pins, pinsList };
   }
 
   function mount() {
@@ -223,8 +253,12 @@
     state.files = [];
     state.lazy = false;
     state.highlighted = '';
+    state.oid = '';
+    state.fileSet = new Set();
+    closeMenu();
 
     setHeader(owner, repo, avatarUrl);
+    loadPins();
     els.branchName.textContent = ref;
     els.count.textContent = '';
     setStatus('');
@@ -250,9 +284,10 @@
       state.root = { name: '', path: '', type: 'tree', children: Core.childrenFromShallow('', shallow.data.tree) };
       state.lazy = true;
     } else {
-      state.root = Core.buildTree(res.data.tree);
+      state.root = Core.sumTree(Core.buildTree(res.data.tree));
     }
     state.files = Core.flattenFiles(state.root);
+    state.fileSet = new Set(state.files);
 
     if (!state.root.children.length) {
       setBody(RL.el('div', { className: 'rl-tree__empty' }, RL.t('errEmptyRepo')));
@@ -260,6 +295,7 @@
       setBody(renderChildren(state.root, 0));
     }
     updateCount();
+    renderPins();
     const notes = [];
     if (state.lazy) notes.push(RL.t('treeLazy'));
     if (res.stale) notes.push(RL.errorText(res.error));
@@ -271,6 +307,7 @@
   /** Ağaç gövdesini değiştirir; satır eylem düğmesini korur. */
   function setBody(...nodes) {
     els.rowAction.hidden = true;
+    closeMenu();
     els.body.replaceChildren(...nodes, els.rowAction);
   }
 
@@ -336,7 +373,7 @@
     if (node.type === 'tree') {
       const summary = RL.el(
         'summary',
-        { className: 'rl-row rl-row--dir', role: 'treeitem', 'aria-expanded': 'false', title: node.path },
+        { className: 'rl-row rl-row--dir', role: 'treeitem', 'aria-expanded': 'false', title: dirTitle(node) },
         RL.icon('chevron', 12, 'rl-chevron'),
         RL.icon('folder', 16, 'rl-ic-folder'),
         RL.el('span', { className: 'rl-name' }, node.name),
@@ -365,6 +402,11 @@
     return a;
   }
 
+  function dirTitle(node) {
+    if (!Number.isFinite(node.files)) return node.path;
+    return `${node.path} · ${RL.t('treeDirInfo', [node.files.toLocaleString(RL.locale), Core.formatBytes(node.bytes, RL.locale)])}`;
+  }
+
   /** <details> açıldığında içeriği ilk kez render eder (gerekirse API'den yükler). */
   async function ensureRendered(details) {
     if (details.dataset.rendered) return;
@@ -385,7 +427,11 @@
         return;
       }
       node.children = Core.childrenFromShallow(node.path, res.data.tree);
-      for (const c of node.children) if (c.type !== 'tree') state.files.push(c.path);
+      for (const c of node.children) {
+        if (c.type === 'tree') continue;
+        state.files.push(c.path);
+        state.fileSet.add(c.path);
+      }
     }
     details.append(renderChildren(node, depth));
   }
@@ -468,7 +514,8 @@
     if (state.highlighted === marker) return;
     state.highlighted = marker;
     state.activePath = path;
-    els.body.querySelectorAll('[aria-current="page"]').forEach((n) => n.removeAttribute('aria-current'));
+    els.panel.querySelectorAll('[aria-current="page"]').forEach((n) => n.removeAttribute('aria-current'));
+    els.pinsList.querySelector(`[data-path="${CSS.escape(path)}"]`)?.setAttribute('aria-current', 'page');
     if (!path || !state.root) return;
     await expandTo(path);
     if (state.activePath !== path) return;
@@ -502,7 +549,185 @@
     const top = row.getBoundingClientRect().top - els.body.getBoundingClientRect().top + els.body.scrollTop;
     btn.style.top = `${top + 3}px`;
     btn.dataset.path = path;
+    btn.dataset.dir = row.tagName === 'SUMMARY' ? '1' : '0';
     btn.hidden = false;
+  }
+
+  // ---- Satır menüsü -------------------------------------------------------------
+
+  function menuItem(icon, label, run) {
+    return RL.el(
+      'button',
+      {
+        className: 'rl-menu__item',
+        type: 'button',
+        role: 'menuitem',
+        tabIndex: -1,
+        on: {
+          click: (e) => {
+            e.preventDefault();
+            closeMenu({ restoreFocus: true });
+            run();
+          },
+        },
+      },
+      RL.icon(icon, 16),
+      RL.el('span', {}, label),
+    );
+  }
+
+  let menuReturn = null;
+  let menuOutside = null;
+
+  function openMenu(path, isDir, anchor) {
+    if (!path) return;
+    const m = els.menu;
+    const pinned = state.pins.includes(path);
+    const items = [menuItem('copy', RL.t('treeCopyPath'), () => copyPath(path))];
+    if (!isDir) {
+      items.push(
+        menuItem('link', RL.t('treeCopyPermalink'), () => copyPermalink(path)),
+        menuItem('linkExternal', RL.t('treeOpenRaw'), () => openRaw(path)),
+        menuItem('pin', pinned ? RL.t('treeUnpin') : RL.t('treePin'), () => togglePin(path)),
+      );
+    }
+    m.replaceChildren(...items);
+    m.dataset.path = path;
+    m.hidden = false;
+    // Düğmenin altına, panelin içinde kalacak şekilde yerleştir
+    const pr = els.panel.getBoundingClientRect();
+    const ar = anchor.getBoundingClientRect();
+    const mh = m.offsetHeight;
+    let top = ar.bottom - pr.top + 4;
+    if (top + mh > pr.height - 8) top = Math.max(8, ar.top - pr.top - mh - 4);
+    m.style.top = `${top}px`;
+    m.style.right = `${Math.max(8, pr.right - ar.right)}px`;
+    anchor.setAttribute('aria-expanded', 'true');
+    menuReturn = document.activeElement;
+    items[0].focus();
+    menuOutside = (e) => {
+      if (!m.contains(e.target) && e.target !== els.rowAction && !els.rowAction.contains(e.target)) closeMenu();
+    };
+    document.addEventListener('pointerdown', menuOutside, true);
+  }
+
+  function closeMenu({ restoreFocus = false } = {}) {
+    if (!els || els.menu.hidden) return;
+    els.menu.hidden = true;
+    els.rowAction.removeAttribute('aria-expanded');
+    document.removeEventListener('pointerdown', menuOutside, true);
+    if (restoreFocus && menuReturn?.isConnected && menuReturn !== document.body) menuReturn.focus({ preventScroll: true });
+    menuReturn = null;
+  }
+
+  function onMenuKey(e) {
+    const items = [...els.menu.querySelectorAll('.rl-menu__item')];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      items[(i + 1) % items.length].focus();
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(i - 1 + items.length) % items.length].focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      items[0].focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      items[items.length - 1].focus();
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
+      e.preventDefault();
+      closeMenu({ restoreFocus: true });
+    }
+  }
+
+  async function commitOid() {
+    if (state.oid) return state.oid;
+    const script = document.querySelector('script[data-target="react-app.embeddedData"]');
+    const fromPage = script ? Core.oidFromEmbeddedData(script.textContent, state.ref) : '';
+    if (fromPage) return (state.oid = fromPage);
+    if (/^[0-9a-f]{40}$/.test(state.ref)) return (state.oid = state.ref);
+    const res = await RL.api(`repos/${state.owner}/${state.repo}/commits/${encodeURIComponent(state.ref)}`);
+    if (res.ok && /^[0-9a-f]{40}$/.test(res.data?.sha || '')) return (state.oid = res.data.sha);
+    showToast(RL.errorText(res.error));
+    return '';
+  }
+
+  async function copyPermalink(path) {
+    const oid = await commitOid();
+    if (!oid) return;
+    const url = Core.permalink(state.owner, state.repo, oid, path);
+    const ok = await RL.copyText(url);
+    showToast(ok ? RL.t('treeCopiedPermalink', [oid.slice(0, 7)]) : RL.t('treeCopyFailed'));
+  }
+
+  function openRaw(path) {
+    const url = `https://github.com${repoBase()}/raw/${Core.encodePath(state.ref)}/${Core.encodePath(path)}`;
+    window.open(url, '_blank', 'noopener');
+  }
+
+  // ---- Sabitlenen dosyalar ----------------------------------------------------------
+
+  function pinKey() {
+    return `pins:${state.owner}/${state.repo}`.toLowerCase();
+  }
+
+  async function loadPins() {
+    const key = pinKey();
+    let list = [];
+    try {
+      list = (await chrome.storage.local.get(key))[key] || [];
+    } catch {
+      list = [];
+    }
+    if (pinKey() !== key) return; // bu arada başka repoya geçildi
+    state.pins = Array.isArray(list) ? list.filter((p) => typeof p === 'string') : [];
+    renderPins();
+  }
+
+  async function togglePin(path) {
+    const key = pinKey();
+    const has = state.pins.includes(path);
+    state.pins = has ? state.pins.filter((p) => p !== path) : [...state.pins, path].slice(-20);
+    renderPins();
+    showToast(has ? RL.t('treeUnpinned', [path]) : RL.t('treePinnedToast', [path]));
+    try {
+      if (state.pins.length) await chrome.storage.local.set({ [key]: state.pins });
+      else await chrome.storage.local.remove(key);
+    } catch {
+      /* eklenti yeniden yüklendiyse kalıcı olmaz */
+    }
+  }
+
+  function renderPins() {
+    if (!els) return;
+    // Ağaç yüklüyse yalnızca hâlâ var olan dosyaları göster (tembel modda bilinmeyenleri de tut)
+    const visible = state.pins.filter((p) => !state.root || state.lazy || state.fileSet.has(p));
+    els.pins.hidden = !visible.length;
+    els.pinsList.replaceChildren(
+      ...visible.map((p) => {
+        const slash = p.lastIndexOf('/');
+        const name = p.slice(slash + 1);
+        const row = RL.el(
+          'div',
+          { className: 'rl-pin', role: 'listitem' },
+          RL.el(
+            'a',
+            { className: 'rl-row rl-pin__link', href: fileHref(p), title: p, dataset: { path: p, kind: Core.fileKind(name) } },
+            RL.icon('file', 16, 'rl-ic-file'),
+            RL.el('span', { className: 'rl-name' }, name),
+            slash > 0 ? RL.el('span', { className: 'rl-dirname' }, p.slice(0, slash)) : null,
+          ),
+          RL.el(
+            'button',
+            { className: 'rl-pin__remove', type: 'button', title: RL.t('treeUnpin'), 'aria-label': `${RL.t('treeUnpin')}: ${name}`, dataset: { path: p } },
+            RL.icon('x', 14),
+          ),
+        );
+        if (p === state.activePath) row.firstElementChild.setAttribute('aria-current', 'page');
+        return row;
+      }),
+    );
   }
 
   let toastTimer = 0;
@@ -651,6 +876,13 @@
       case 'Escape':
         els.search.focus();
         break;
+      case 'ContextMenu':
+      case 'F10':
+        if (e.key === 'F10' && !e.shiftKey) break;
+        e.preventDefault();
+        showRowAction(cur);
+        openMenu(rowPath(cur), cur.tagName === 'SUMMARY', els.rowAction);
+        break;
       case 'c':
       case 'C':
         if ((e.ctrlKey || e.metaKey) && !String(window.getSelection())) {
@@ -675,6 +907,7 @@
   function teardown() {
     const html = document.documentElement;
     html.classList.remove('rl-tree-on', 'rl-tree-open');
+    closeMenu();
     els?.panel.remove();
     els?.toggle.remove();
   }

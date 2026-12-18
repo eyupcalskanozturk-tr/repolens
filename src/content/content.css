@@ -509,6 +509,125 @@ details[open] > summary > .rl-chevron {
 [data-kind="license"] { --rl-kind: #c9a227; }
 [data-kind="archive"] { --rl-kind: #8d6e63; }
 
+/* Sabitlenen dosyalar: başlığın altında, ağaçtan ince bir çizgiyle ayrılır */
+.rl-pins {
+  flex: none;
+  max-height: 30%;
+  overflow: auto;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rl-border-muted);
+  scrollbar-width: thin;
+}
+
+.rl-pins[hidden] {
+  display: none;
+}
+
+.rl-pins__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px 4px;
+  color: var(--rl-fg-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rl-pin {
+  position: relative;
+}
+
+.rl-pin__link {
+  padding-right: 34px;
+}
+
+.rl-pin__link .rl-dirname {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--rl-fg-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.rl-pin__remove {
+  position: absolute;
+  top: 3px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rl-fg-muted);
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rl-pin:hover .rl-pin__remove,
+.rl-pin__remove:focus-visible {
+  opacity: 1;
+}
+
+.rl-pin__remove:hover {
+  background: var(--rl-hover);
+  color: var(--rl-fg);
+}
+
+.rl-pin__remove:focus-visible {
+  outline: 2px solid var(--rl-accent);
+  outline-offset: -2px;
+}
+
+/* Satır menüsü */
+.rl-menu {
+  position: absolute;
+  z-index: 4;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--rl-border);
+  border-radius: 12px;
+  background: var(--overlay-bgColor, var(--rl-bg));
+  box-shadow: var(--rl-shadow);
+}
+
+.rl-menu[hidden] {
+  display: none;
+}
+
+.rl-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rl-fg);
+  font: 14px var(--rl-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.rl-menu__item .rl-icon {
+  color: var(--rl-fg-muted);
+}
+
+.rl-menu__item:hover,
+.rl-menu__item:focus-visible {
+  background: var(--rl-hover);
+  outline: none;
+}
+
+.rl-rowaction[aria-expanded="true"] {
+  background: var(--rl-hover);
+  color: var(--rl-fg);
+}
+
 /* Arama sonuçları */
 .rl-result {
   display: grid;

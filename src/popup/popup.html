@@ -9,13 +9,31 @@
   <body>
     <main class="app">
       <header class="brand">
-        <img src="../../icons/icon48.png" alt="" width="36" height="36" />
-        <div>
-          <h1>RepoLens</h1>
-          <p data-i18n="extDescriptionShort"></p>
-        </div>
+        <img src="../../icons/icon48.png" alt="" width="28" height="28" />
+        <h1>RepoLens</h1>
         <span class="version" id="version"></span>
       </header>
+
+      <!-- Açık sekmedeki repo: popup'ın ana içeriği -->
+      <section class="here" id="here" aria-labelledby="here-title">
+        <h2 class="here__label" id="here-title" data-i18n="popupHere"></h2>
+        <div class="here__empty" id="here-empty" data-i18n="popupNoRepo"></div>
+        <div class="here__repo" id="here-repo" hidden>
+          <div class="here__title">
+            <img id="here-avatar" alt="" width="20" height="20" hidden />
+            <a id="here-name" target="_blank" rel="noopener noreferrer"></a>
+            <span class="tag" id="here-private" data-i18n="popupPrivate" hidden></span>
+          </div>
+          <p class="here__desc" id="here-desc"></p>
+          <p class="here__meta" id="here-meta"></p>
+          <dl class="stats" id="here-stats"></dl>
+          <div class="here__actions">
+            <a class="btn btn--primary" id="here-vscode" target="_blank" rel="noopener noreferrer" data-i18n="popupOpenVscode"></a>
+            <button type="button" class="btn" id="here-clone" data-i18n="popupCopyClone"></button>
+          </div>
+          <p class="status" id="here-status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
 
       <section class="card" aria-labelledby="features-title">
         <h2 id="features-title" data-i18n="popupFeatures"></h2>
@@ -35,23 +53,24 @@
           </div>
         </div>
 
-        <form class="token" id="token-form" autocomplete="off">
-          <label for="token" data-i18n="tokenLabel"></label>
-          <div class="token__row">
-            <input id="token" type="password" spellcheck="false" autocomplete="off" />
-            <button type="submit" class="btn btn--primary" data-i18n="tokenSave"></button>
+        <details class="token" id="token-box">
+          <summary data-i18n="tokenLabel"></summary>
+          <form id="token-form" autocomplete="off">
+            <div class="token__row">
+              <input id="token" type="password" spellcheck="false" autocomplete="off" aria-labelledby="token-box" />
+              <button type="submit" class="btn" data-i18n="tokenSave"></button>
+            </div>
+            <p class="hint">
+              <span data-i18n="tokenHelp"></span>
+              <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" data-i18n="tokenCreate"></a>
+            </p>
+          </form>
+          <div class="actions">
+            <button type="button" class="btn" id="remove-token" data-i18n="tokenRemove" hidden></button>
+            <button type="button" class="btn" id="clear-cache" data-i18n="clearCache"></button>
           </div>
-          <p class="hint">
-            <span data-i18n="tokenHelp"></span>
-            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" data-i18n="tokenCreate"></a>
-          </p>
-          <p class="status" id="token-status" role="status" aria-live="polite"></p>
-        </form>
-
-        <div class="actions">
-          <button type="button" class="btn" id="remove-token" data-i18n="tokenRemove" hidden></button>
-          <button type="button" class="btn" id="clear-cache" data-i18n="clearCache"></button>
-        </div>
+        </details>
+        <p class="status" id="token-status" role="status" aria-live="polite"></p>
       </section>
 
       <section class="card only-options" aria-labelledby="privacy-title">
@@ -64,6 +83,7 @@
         <button type="button" class="link" id="change-shortcut" data-i18n="shortcutChange"></button>
       </footer>
     </main>
+    <script src="../shared/core.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

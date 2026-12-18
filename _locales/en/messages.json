@@ -80,5 +80,21 @@
   "shortcutNone": {"message": "not set"},
   "shortcutChange": {"message": "Change"},
   "privacyTitle": {"message": "Privacy"},
-  "privacyBody": {"message": "RepoLens collects no data and has no server of its own. It only talks to api.github.com. Your token is stored on this device only (chrome.storage.local), is never sent anywhere except GitHub, and never reaches the GitHub page itself."}
+  "privacyBody": {"message": "RepoLens collects no data and has no server of its own. It only talks to api.github.com. Your token is stored on this device only (chrome.storage.local), is never sent anywhere except GitHub, and never reaches the GitHub page itself."},
+  "treeRowMenu": {"message": "More actions"},
+  "treePinned": {"message": "Pinned"},
+  "treeCopyPermalink": {"message": "Copy permanent link"},
+  "treeOpenRaw": {"message": "Open raw file"},
+  "treePin": {"message": "Pin to top"},
+  "treeUnpin": {"message": "Unpin"},
+  "treeCopiedPermalink": {"message": "Copied permanent link at $SHA$", "placeholders": {"sha": {"content": "$1"}}},
+  "treePinnedToast": {"message": "Pinned $PATH$", "placeholders": {"path": {"content": "$1"}}},
+  "treeUnpinned": {"message": "Unpinned $PATH$", "placeholders": {"path": {"content": "$1"}}},
+  "treeDirInfo": {"message": "$COUNT$ files, $SIZE$", "placeholders": {"count": {"content": "$1"}, "size": {"content": "$2"}}},
+  "popupHere": {"message": "This page"},
+  "popupNoRepo": {"message": "Open a GitHub repository to see its summary here."},
+  "popupOpenVscode": {"message": "Open in vscode.dev"},
+  "popupCopyClone": {"message": "Copy clone URL"},
+  "popupCloneCopied": {"message": "Clone URL copied"},
+  "popupPrivate": {"message": "Private"}
 }

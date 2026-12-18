@@ -80,5 +80,21 @@
   "shortcutNone": {"message": "atanmadı"},
   "shortcutChange": {"message": "Değiştir"},
   "privacyTitle": {"message": "Gizlilik"},
-  "privacyBody": {"message": "RepoLens hiçbir veri toplamaz ve kendi sunucusu yoktur. Yalnızca api.github.com'a istek atar. Token'ın sadece bu cihazda (chrome.storage.local) saklanır ve GitHub dışında hiçbir yere gönderilmez; GitHub sayfasına da hiç inmez."}
+  "privacyBody": {"message": "RepoLens hiçbir veri toplamaz ve kendi sunucusu yoktur. Yalnızca api.github.com'a istek atar. Token'ın sadece bu cihazda (chrome.storage.local) saklanır ve GitHub dışında hiçbir yere gönderilmez; GitHub sayfasına da hiç inmez."},
+  "treeRowMenu": {"message": "Diğer işlemler"},
+  "treePinned": {"message": "Sabitlenenler"},
+  "treeCopyPermalink": {"message": "Kalıcı bağlantıyı kopyala"},
+  "treeOpenRaw": {"message": "Ham dosyayı aç"},
+  "treePin": {"message": "Üste sabitle"},
+  "treeUnpin": {"message": "Sabitlemeyi kaldır"},
+  "treeCopiedPermalink": {"message": "$SHA$ commit'ine sabit bağlantı kopyalandı", "placeholders": {"sha": {"content": "$1"}}},
+  "treePinnedToast": {"message": "Sabitlendi: $PATH$", "placeholders": {"path": {"content": "$1"}}},
+  "treeUnpinned": {"message": "Sabitleme kaldırıldı: $PATH$", "placeholders": {"path": {"content": "$1"}}},
+  "treeDirInfo": {"message": "$COUNT$ dosya, $SIZE$", "placeholders": {"count": {"content": "$1"}, "size": {"content": "$2"}}},
+  "popupHere": {"message": "Bu sayfa"},
+  "popupNoRepo": {"message": "Bir GitHub reposu açtığında özeti burada görünür."},
+  "popupOpenVscode": {"message": "vscode.dev'de aç"},
+  "popupCopyClone": {"message": "Klon adresini kopyala"},
+  "popupCloneCopied": {"message": "Klon adresi kopyalandı"},
+  "popupPrivate": {"message": "Özel"}
 }

@@ -1,15 +1,18 @@
-/* RepoLens popup — sistem temasını izler (açık/koyu). Altın yalnızca açık anahtarlarda ve ana düğmede. */
+/* RepoLens popup — sistem temasını izler (açık/koyu).
+   Pirinç (ikonun rengi) yalnızca birincil düğmede, açık anahtarlarda ve açık özellik ikonlarında. */
 
 :root {
   --bg: #ffffff;
   --surface: #f6f8fa;
   --line: #d1d9e0;
+  --line-soft: #e6eaef;
   --fg: #1f2328;
   --muted: #59636e;
   --accent: #0969da;
-  --gold: #f5c542;
-  --gold-ink: #241a00;
-  --gold-text: #9a6700;
+  --brass: #e0a82e;
+  --brass-hover: #ecb83f;
+  --brass-ink: #241a00;
+  --brass-text: #8a5a00;
   --ok: #1a7f37;
   --err: #d1242f;
   --track: #d1d9e0;
@@ -21,10 +24,11 @@
     --bg: #0d1117;
     --surface: #151b23;
     --line: #3d444d;
+    --line-soft: #262c36;
     --fg: #f0f6fc;
     --muted: #9198a1;
     --accent: #4493f8;
-    --gold-text: #f0b429;
+    --brass-text: #f0c35a;
     --ok: #3fb950;
     --err: #f85149;
     --track: #3d444d;
@@ -63,6 +67,8 @@ body {
   background: var(--bg);
 }
 
+/* Ayarlar sayfası bir GitHub sekmesinden açılmaz: "Bu sayfa" kartı orada anlamsız */
+.is-options .here,
 .only-options {
   display: none;
 }
@@ -73,45 +79,182 @@ body {
 
 h1,
 h2,
-p {
+p,
+dl,
+dd {
   margin: 0;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 /* Marka şeridi */
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--line);
 }
 
 .brand img {
   flex: none;
-  border-radius: 8px;
-}
-
-.brand > div {
-  flex: 1;
-  min-width: 0;
+  border-radius: 7px;
 }
 
 .brand h1 {
-  font-size: 16px;
+  flex: 1;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.25;
-}
-
-.brand p {
-  color: var(--muted);
+  letter-spacing: -0.01em;
 }
 
 .version {
   color: var(--muted);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Bölümler: kart yerine ince ayraçlarla ayrılmış düz bölümler */
+/* Bu sayfa */
+.here {
+  padding: 14px 16px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.here__label {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.here__empty {
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.here__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.here__title img {
+  flex: none;
+  border-radius: 50%;
+}
+
+.here__title a {
+  overflow: hidden;
+  color: var(--fg);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.here__title a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.tag {
+  flex: none;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.here__desc {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Üç sayı yan yana: değer üstte, etiket altta */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+.stat + .stat {
+  border-left: 1px solid var(--line-soft);
+}
+
+.stat dd {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.stat dt svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
+
+.stat dt span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.here__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.here__meta svg {
+  width: 12px;
+  height: 12px;
+}
+
+.here__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Bölümler */
 .card {
   padding: 14px 16px 16px;
   border-bottom: 1px solid var(--line);
@@ -149,7 +292,7 @@ p {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px;
+  padding: 7px 8px;
   border-radius: 8px;
   cursor: pointer;
 }
@@ -162,18 +305,13 @@ p {
   display: grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  width: 20px;
   color: var(--muted);
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition: color 0.15s;
 }
 
 .feature:has(input:checked) .feature__icon {
-  border-color: transparent;
-  background: rgba(245, 197, 66, 0.18);
-  color: var(--gold-text);
+  color: var(--brass-text);
 }
 
 .feature__text {
@@ -231,11 +369,11 @@ p {
 }
 
 .switch input:checked + .switch__track {
-  background: var(--gold);
+  background: var(--brass);
 }
 
 .switch input:checked + .switch__track::after {
-  background: var(--gold-ink);
+  background: var(--brass-ink);
   transform: translateX(16px);
 }
 
@@ -271,17 +409,51 @@ p {
   margin-top: 6px;
   color: var(--muted);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Token formu */
+/* Token: varsayılan kapalı, istenince açılır */
 .token {
-  margin-top: 14px;
+  margin-top: 12px;
+  border-top: 1px solid var(--line-soft);
 }
 
-.token label {
-  display: block;
-  margin-bottom: 6px;
+.token summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0 2px;
   font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.token summary::-webkit-details-marker {
+  display: none;
+}
+
+.token summary::before {
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid var(--muted);
+  content: "";
+  transition: transform 0.15s;
+}
+
+.token[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.token summary:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.token form {
+  margin-top: 8px;
 }
 
 .token__row {
@@ -319,7 +491,8 @@ p {
 }
 
 .status {
-  margin-top: 6px;
+  margin-top: 8px;
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -343,6 +516,9 @@ p {
 }
 
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 32px;
   padding: 0 12px;
   border: 1px solid var(--line);
@@ -351,6 +527,8 @@ p {
   color: var(--fg);
   font: 500 13px/1 inherit;
   font-family: inherit;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -359,20 +537,21 @@ p {
 }
 
 .btn--primary {
-  border-color: rgba(36, 26, 0, 0.15);
-  background: var(--gold);
-  color: var(--gold-ink);
+  border-color: rgba(36, 26, 0, 0.18);
+  background: var(--brass);
+  color: var(--brass-ink);
   font-weight: 600;
 }
 
 .btn--primary:hover {
-  border-color: rgba(36, 26, 0, 0.3);
-  background: #ffd45e;
+  border-color: rgba(36, 26, 0, 0.32);
+  background: var(--brass-hover);
 }
 
 .btn:focus-visible,
 .link:focus-visible,
-.hint a:focus-visible {
+.hint a:focus-visible,
+.here__title a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
