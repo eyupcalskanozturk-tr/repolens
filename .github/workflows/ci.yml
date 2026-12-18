@@ -16,11 +16,18 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      # Bağımlılık gerekmez: kontrol, birim testleri ve paketleme yalnızca Node'un kendisini kullanır.
+          cache: npm
+      - run: npm ci
       - name: Manifest, dil dosyaları ve sözdizimi
         run: npm run check
-      - name: Birim testleri
-        run: npm test
+      - name: Kod kontrolü (ESLint)
+        run: npm run lint
+      - name: Kod biçimi (Prettier)
+        run: npm run format:check
+      - name: Tür denetimi
+        run: npm run typecheck
+      - name: Birim testleri ve kapsam
+        run: npm run test:coverage
       - name: Paket
         run: node scripts/build-zip.mjs
       - uses: actions/upload-artifact@v7

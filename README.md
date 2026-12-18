@@ -5,7 +5,10 @@
 <h1 align="center">RepoLens</h1>
 
 <p align="center">
+  <a href="https://github.com/eyupcalskanozturk-tr/repolens/releases/latest"><img src="https://img.shields.io/github/v/release/eyupcalskanozturk-tr/repolens?label=s%C3%BCr%C3%BCm" alt="Son sürüm" /></a>
   <a href="https://github.com/eyupcalskanozturk-tr/repolens/actions/workflows/ci.yml"><img src="https://github.com/eyupcalskanozturk-tr/repolens/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/eyupcalskanozturk-tr/repolens/actions/workflows/e2e.yml"><img src="https://github.com/eyupcalskanozturk-tr/repolens/actions/workflows/e2e.yml/badge.svg" alt="Uçtan uca test" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/eyupcalskanozturk-tr/repolens?label=lisans" alt="Lisans: MIT" /></a>
 </p>
 
 <p align="center">
@@ -110,14 +113,18 @@ repolens/
 ## Geliştirme
 
 ```powershell
-npm install          # yalnızca Playwright (E2E testi için)
-npm run check        # sözdizimi, manifest dosyaları, dil anahtarları
-npm test             # birim testleri
-npm run test:e2e     # canlı GitHub'da uçtan uca test (HEADED=1 pencereyi gösterir, GITHUB_TOKEN sınırı 5.000'e çıkarır)
-npm run build        # check + test + dist/repolens-<sürüm>.zip (Chrome Web Store paketi)
+npm ci                 # geliştirme araçları: ESLint, Prettier, TypeScript, Playwright
+npm run verify         # aşağıdakilerin hepsi; CI de bunu çalıştırır
+npm run check          #   manifest dosyaları, dil anahtarları, sözdizimi
+npm run lint           #   ESLint
+npm run format:check   #   Prettier (düzeltmek için: npm run format)
+npm run typecheck      #   JSDoc tür denetimi (derleme yok, kod yine sade JS)
+npm run test:coverage  #   birim testleri ve kapsam eşiği (satır %95)
+npm run test:e2e       # canlı GitHub'da uçtan uca test (HEADED=1 pencereyi gösterir, GITHUB_TOKEN sınırı artırır)
+npm run build          # verify + dist/repolens-<sürüm>.zip (mağaza paketi)
 ```
 
-Kodu değiştirdikten sonra `chrome://extensions` sayfasında RepoLens kartındaki ↻ düğmesine basıp GitHub sekmesini yenile.
+Kodu değiştirdikten sonra `chrome://extensions` sayfasında RepoLens kartındaki ↻ düğmesine basıp GitHub sekmesini yenile. Katkı kuralları için [CONTRIBUTING.md](CONTRIBUTING.md), güvenlik açıkları için [SECURITY.md](SECURITY.md).
 
 **Sürüm çıkarmak:** `manifest.json` ve `package.json` sürümünü artır, CHANGELOG'a `## x.y.z — tarih` başlığı ekle, commit'le, sonra:
 
@@ -126,7 +133,7 @@ git tag v1.2.0
 git push origin v1.2.0
 ```
 
-GitHub Actions paketi üretip CHANGELOG notlarıyla bir GitHub sürümüne ekler. Her push'ta ayrıca CI kontrolleri ve birim testleri çalışır.
+GitHub Actions paketi üretip CHANGELOG notlarıyla bir GitHub sürümüne ekler. Her push'ta `npm run verify` çalışır; uçtan uca test her pazartesi canlı GitHub'da kendiliğinden çalışır, Actions sekmesinden elle de başlatılabilir. Dependabot geliştirme araçlarının güncellemelerini haftalık pull request olarak önerir.
 
 **Bir özellik çalışmazsa:** GitHub arayüzü değişmiş olabilir. F12 ile hedef elemanı inceleyip `src/content/features/` altındaki ilgili seçiciyi güncelle, ardından `npm run test:e2e` çalıştır.
 

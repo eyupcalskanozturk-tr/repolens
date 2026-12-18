@@ -1,0 +1,5 @@
+# git blame bu commitleri atlasın: yalnızca biçim değişikliği.
+# Kullanım: git config blame.ignoreRevsFile .git-blame-ignore-revs (GitHub kendiliğinden uygular)
+
+# style: kodu Prettier ile biçimlendir
+37e2eb5532ebf5e7ce8a3bf65273c5d6553e5407

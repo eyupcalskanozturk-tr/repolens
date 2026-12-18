@@ -549,7 +549,7 @@
   }, 300);
 
   async function restoreOpen() {
-    let paths = [];
+    let paths;
     try {
       paths = JSON.parse(sessionStorage.getItem(openKey()) || '[]');
     } catch {
@@ -762,7 +762,7 @@
 
   async function loadPins() {
     const key = pinKey();
-    let list = [];
+    let list;
     try {
       list = (await chrome.storage.local.get(key))[key] || [];
     } catch {
@@ -946,11 +946,12 @@
   }
 
   function onTreeKey(e) {
+    /** @type {HTMLElement[]} */
     const rows = [...els.body.querySelectorAll('summary.rl-row, a.rl-row')].filter(RL.isVisible);
-    const cur = document.activeElement;
+    const cur = /** @type {HTMLElement} */ (document.activeElement);
     const i = rows.indexOf(cur);
     if (i === -1) return;
-    const details = cur.tagName === 'SUMMARY' ? cur.parentElement : null;
+    const details = cur.tagName === 'SUMMARY' ? /** @type {HTMLDetailsElement} */ (cur.parentElement) : null;
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
@@ -973,7 +974,7 @@
           break;
         }
         const parent = details ? details.parentElement?.closest('details.rl-dir') : cur.closest('details.rl-dir');
-        parent?.firstElementChild?.focus();
+        /** @type {HTMLElement | null | undefined} */ (parent?.firstElementChild)?.focus();
         break;
       }
       case 'Home':

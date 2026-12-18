@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü
 
+## Yayımlanmamış
+
+### Proje
+- Kod kontrolü (ESLint), kod biçimi (Prettier) ve JSDoc tür denetimi; CI her push'ta hepsini çalıştırır
+- Birim testleri için kapsam eşiği (satır %95, dal %80)
+- Uçtan uca test her pazartesi canlı GitHub'da GitHub Actions üzerinde çalışır
+- Katkı rehberi, güvenlik politikası, hata ve öneri şablonları, Dependabot
+
 ## 1.3.0 — 2026-12-18
 
 ### Yeni

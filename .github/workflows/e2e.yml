@@ -1,0 +1,40 @@
+name: Uçtan uca test
+
+# Eklentiyi gerçek Chromium'a yükleyip canlı github.com üzerinde dener.
+# GitHub arayüzünü değiştirip eklentiyi bozarsa haftalık çalışma bunu yakalar.
+on:
+  schedule:
+    - cron: '17 6 * * 1' # her pazartesi 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Uçtan uca test
+        env:
+          # İş akışının kendi token'ı: API sınırı saatte 60 yerine 1.000.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run test:e2e
+      - name: Ekran görüntüleri
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-ekran-goruntuleri
+          path: .scratch/shots/
+          if-no-files-found: ignore

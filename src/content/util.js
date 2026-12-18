@@ -80,8 +80,8 @@
   RL.icon = function icon(name, size = 16, className = '') {
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('width', size);
-    svg.setAttribute('height', size);
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('class', `rl-icon ${className}`.trim());
     const path = document.createElementNS(SVG_NS, 'path');
@@ -157,7 +157,13 @@
     }
   };
 
-  /** Element görünene kadar bekler (GitHub sayfa geçişlerinde DOM geç gelir). */
+  /**
+   * Element görünene kadar bekler (GitHub sayfa geçişlerinde DOM geç gelir).
+   * @template T
+   * @param {() => T | null | undefined} finder
+   * @param {{ timeout?: number, signal?: AbortSignal }} [options]
+   * @returns {Promise<T | null>}
+   */
   RL.waitFor = function waitFor(finder, { timeout = 8000, signal } = {}) {
     return new Promise((resolve) => {
       const found = finder();
@@ -199,7 +205,7 @@
       const ta = RL.el('textarea', { style: { position: 'fixed', opacity: '0', pointerEvents: 'none' } }, text);
       document.documentElement.append(ta);
       ta.select();
-      let ok = false;
+      let ok;
       try {
         ok = document.execCommand('copy');
       } catch {
@@ -215,7 +221,7 @@
 
   RL.loadSettings = async () => {
     try {
-      const { settings } = await chrome.storage.sync.get('settings');
+      const { settings } = /** @type {{ settings?: object }} */ (await chrome.storage.sync.get('settings'));
       return { ...RL.DEFAULT_SETTINGS, ...(settings || {}) };
     } catch {
       return { ...RL.DEFAULT_SETTINGS };
@@ -225,7 +231,7 @@
   /** Yerel UI durumu (panel açık mı, genişlik) */
   RL.loadUiState = async () => {
     try {
-      const { ui } = await chrome.storage.local.get('ui');
+      const { ui } = /** @type {{ ui?: object }} */ (await chrome.storage.local.get('ui'));
       return { treeOpen: true, treeWidth: 300, ...(ui || {}) };
     } catch {
       return { treeOpen: true, treeWidth: 300 };

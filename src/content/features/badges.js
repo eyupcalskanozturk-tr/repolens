@@ -112,7 +112,9 @@
 
       const key = `${route.owner}/${route.repo}`;
       // Başka bir repodan kalmış rozetleri temizle
-      document.querySelectorAll(`.${CLASS}`).forEach((n) => n.dataset.key !== key && n.remove());
+      document
+        .querySelectorAll(`.${CLASS}`)
+        .forEach((n) => n instanceof HTMLElement && n.dataset.key !== key && n.remove());
 
       const res = await ctx.repo;
       if (!res?.ok || ctx.signal.aborted) return;

@@ -24,7 +24,7 @@ const DEFAULT_SETTINGS = {
 const inflight = new Map();
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
-  const { settings } = await chrome.storage.sync.get('settings');
+  const { settings } = /** @type {{ settings?: object }} */ (await chrome.storage.sync.get('settings'));
   await chrome.storage.sync.set({ settings: { ...DEFAULT_SETTINGS, ...(settings || {}) } });
   if (reason === 'update') await clearCache();
 });
@@ -93,7 +93,9 @@ async function apiGet(path, { force = false, since = 0 } = {}) {
   if (inflight.has(key)) return inflight.get(key);
 
   const job = (async () => {
-    const cached = (await chrome.storage.local.get(key))[key];
+    const cached = /** @type {{ t: number, data: any, etag?: string } | undefined} */ (
+      (await chrome.storage.local.get(key))[key]
+    );
     const fresh = cached && Date.now() - cached.t < FRESH_MS && !(since && cached.t < since);
     if (!force && fresh) {
       return { ok: true, data: cached.data };
@@ -162,7 +164,9 @@ function putCache(key, entry) {
 }
 
 async function putCacheUnlocked(key, entry) {
-  const { [INDEX_KEY]: index = [] } = await chrome.storage.local.get(INDEX_KEY);
+  const { [INDEX_KEY]: index = [] } = /** @type {Record<string, string[]>} */ (
+    await chrome.storage.local.get(INDEX_KEY)
+  );
   const next = index.filter((k) => k !== key);
   next.push(key);
   const evicted = next.length > MAX_ENTRIES ? next.splice(0, next.length - MAX_ENTRIES) : [];

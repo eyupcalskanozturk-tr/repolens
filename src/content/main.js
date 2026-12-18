@@ -119,9 +119,9 @@
       // Bizim elemanımız silindiyse → onarım gerekir.
       const foreign = records.some((r) => {
         const t = r.target;
-        if (t.nodeType === 1 && t.closest?.(OWN)) return false;
+        if (t instanceof Element && t.closest(OWN)) return false;
         const onlyOursAdded =
-          r.removedNodes.length === 0 && [...r.addedNodes].every((n) => n.nodeType === 1 && n.matches?.(OWN));
+          r.removedNodes.length === 0 && [...r.addedNodes].every((n) => n instanceof Element && n.matches(OWN));
         return !onlyOursAdded;
       });
       if (foreign) scheduleHeal();
@@ -134,7 +134,7 @@
   try {
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'sync' && changes.settings) {
-        settings = { ...RL.DEFAULT_SETTINGS, ...(changes.settings.newValue || {}) };
+        settings = { ...RL.DEFAULT_SETTINGS, .../** @type {object} */ (changes.settings.newValue || {}) };
         run();
       }
       if (area === 'local' && changes.token) {

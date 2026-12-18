@@ -1,0 +1,19 @@
+version: 2
+updates:
+  # Geliştirme araçları (ESLint, Prettier, TypeScript, Playwright). Eklentinin kendisinin bağımlılığı yok.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      gelistirme-araclari:
+        patterns: ['*']
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

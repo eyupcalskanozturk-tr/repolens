@@ -4,6 +4,11 @@
 (() => {
   'use strict';
 
+  /**
+   * Popup'taki öğeler farklı türlerde (input, a, img…); burada tek tek daraltmak yerine any.
+   * @param {string} id
+   * @returns {any}
+   */
   const $ = (id) => document.getElementById(id);
   const t = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
   const locale = chrome.i18n.getUILanguage();
@@ -49,7 +54,7 @@
 
   // ---- i18n ------------------------------------------------------------------
 
-  for (const node of document.querySelectorAll('[data-i18n]')) {
+  for (const node of /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-i18n]'))) {
     node.textContent = t(node.dataset.i18n);
   }
   $('token').placeholder = t('tokenPlaceholder');
@@ -62,7 +67,7 @@
   // ---- Özellik anahtarları ---------------------------------------------------------
 
   async function renderFeatures() {
-    const { settings = {} } = await chrome.storage.sync.get('settings');
+    const { settings = {} } = /** @type {{ settings?: object }} */ (await chrome.storage.sync.get('settings'));
     const current = { ...DEFAULTS, ...settings };
     const list = $('features');
     list.replaceChildren(
@@ -75,7 +80,7 @@
           role: 'switch',
         });
         input.addEventListener('change', async () => {
-          const { settings: s = {} } = await chrome.storage.sync.get('settings');
+          const { settings: s = {} } = /** @type {{ settings?: object }} */ (await chrome.storage.sync.get('settings'));
           await chrome.storage.sync.set({ settings: { ...DEFAULTS, ...s, [key]: input.checked } });
         });
 
@@ -210,7 +215,7 @@
   }
 
   async function renderToken() {
-    const { token } = await chrome.storage.local.get('token');
+    const { token } = /** @type {{ token?: string }} */ (await chrome.storage.local.get('token'));
     $('remove-token').hidden = !token;
     $('token').value = '';
     $('token').placeholder = token ? '••••••••••••' + token.slice(-4) : t('tokenPlaceholder');

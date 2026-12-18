@@ -11,12 +11,24 @@
   },
   "scripts": {
     "check": "node scripts/check.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.{js,css,html}\" \"tests/**/*.{js,mjs}\" \"scripts/*.mjs\" \"*.mjs\" \"types/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{js,css,html}\" \"tests/**/*.{js,mjs}\" \"scripts/*.mjs\" \"*.mjs\" \"types/*.ts\"",
+    "typecheck": "tsc -p jsconfig.json",
     "test": "node --test \"tests/unit/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-lines=95 --test-coverage-branches=80 --test-coverage-functions=95 \"tests/unit/*.test.js\"",
     "test:e2e": "node tests/e2e/smoke.mjs",
+    "verify": "npm run check && npm run lint && npm run format:check && npm run typecheck && npm run test:coverage",
     "icons": "python scripts/make-icons.py icons",
-    "build": "npm run check && npm test && node scripts/build-zip.mjs"
+    "build": "npm run verify && node scripts/build-zip.mjs"
   },
   "devDependencies": {
-    "playwright": "^1.65.2"
+    "@eslint/js": "^10.0.1",
+    "@types/chrome": "^0.3.10",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "playwright": "^1.65.2",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
   }
 }

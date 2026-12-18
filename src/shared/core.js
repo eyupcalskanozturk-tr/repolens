@@ -74,7 +74,7 @@
   /**
    * GitHub URL yolunu çözümler.
    * @param {string} pathname  ör. "/owner/repo/blob/main/src/a.js"
-   * @returns {{kind:'repo', owner:string, repo:string, section:string, refAndPath:string[], rest:string[]}
+   * @returns {{kind:'repo', owner:string, repo:string, section:string, rest:string[]}
    *          | {kind:'profile', user:string} | {kind:'other'}}
    */
   function parseRoute(pathname) {
@@ -119,7 +119,7 @@
 
   /**
    * git/trees API'sinin düz listesini sıralı bir ağaca dönüştürür.
-   * @param {{path:string,type:string,sha?:string}[]} entries
+   * @param {{path:string, type:string, sha?:string, size?:number}[]} entries
    */
   function buildTree(entries) {
     const root = { name: '', path: '', type: 'tree', children: [] };
@@ -269,6 +269,7 @@
     const always = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
     const sec = Math.round((t - now) / 1000);
     const abs = Math.abs(sec);
+    /** @type {[Intl.RelativeTimeFormatUnit, number][]} */
     const units = [
       ['year', 31536000],
       ['month', 2592000],

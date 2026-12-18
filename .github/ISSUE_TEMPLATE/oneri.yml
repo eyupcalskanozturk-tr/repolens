@@ -1,0 +1,22 @@
+name: Özellik önerisi
+description: Yeni bir özellik ya da mevcut bir özellikte değişiklik öner
+labels: [öneri]
+body:
+  - type: textarea
+    id: sorun
+    attributes:
+      label: Hangi sorunu çözüyor?
+      description: Önerinin değil, yaşadığın durumun anlatımı.
+      placeholder: Büyük repolarda aradığım dosyayı ağaçta bulmak uzun sürüyor.
+    validations:
+      required: true
+  - type: textarea
+    id: cozum
+    attributes:
+      label: Önerdiğin çözüm
+    validations:
+      required: true
+  - type: textarea
+    id: alternatif
+    attributes:
+      label: Düşündüğün alternatifler
