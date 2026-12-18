@@ -120,7 +120,8 @@
       const foreign = records.some((r) => {
         const t = r.target;
         if (t.nodeType === 1 && t.closest?.(OWN)) return false;
-        const onlyOursAdded = r.removedNodes.length === 0 && [...r.addedNodes].every((n) => n.nodeType === 1 && n.matches?.(OWN));
+        const onlyOursAdded =
+          r.removedNodes.length === 0 && [...r.addedNodes].every((n) => n.nodeType === 1 && n.matches?.(OWN));
         return !onlyOursAdded;
       });
       if (foreign) scheduleHeal();

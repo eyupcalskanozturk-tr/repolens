@@ -197,7 +197,13 @@ async function getRateLimit() {
     if (res.ok) {
       const { resources } = await res.json();
       const core = resources.core;
-      const info = { limit: core.limit, remaining: core.remaining, reset: core.reset * 1000, authed: !!token, at: Date.now() };
+      const info = {
+        limit: core.limit,
+        remaining: core.remaining,
+        reset: core.reset * 1000,
+        authed: !!token,
+        at: Date.now(),
+      };
       await chrome.storage.session.set({ rateLimit: info });
       return { ok: true, data: info };
     }

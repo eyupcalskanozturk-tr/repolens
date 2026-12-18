@@ -43,16 +43,43 @@
   // ---- İskelet -------------------------------------------------------------
 
   function iconButton(icon, label, onClick) {
-    return RL.el('button', { className: 'rl-tree__iconbtn', type: 'button', title: label, 'aria-label': label, on: { click: onClick } }, RL.icon(icon));
+    return RL.el(
+      'button',
+      { className: 'rl-tree__iconbtn', type: 'button', title: label, 'aria-label': label, on: { click: onClick } },
+      RL.icon(icon),
+    );
   }
 
   function createPanel() {
-    const avatar = RL.el('img', { className: 'rl-tree__avatar', alt: '', width: 20, height: 20, loading: 'lazy', hidden: true });
+    const avatar = RL.el('img', {
+      className: 'rl-tree__avatar',
+      alt: '',
+      width: 20,
+      height: 20,
+      loading: 'lazy',
+      hidden: true,
+    });
     const owner = RL.el('span', { className: 'rl-tree__owner' });
     const repo = RL.el('strong', { className: 'rl-tree__reponame' });
-    const title = RL.el('a', { className: 'rl-tree__repo', href: '/' }, avatar, RL.el('span', { className: 'rl-tree__repotext' }, owner, RL.el('span', { className: 'rl-tree__slash' }, ' / '), repo));
+    const title = RL.el(
+      'a',
+      { className: 'rl-tree__repo', href: '/' },
+      avatar,
+      RL.el(
+        'span',
+        { className: 'rl-tree__repotext' },
+        owner,
+        RL.el('span', { className: 'rl-tree__slash' }, ' / '),
+        repo,
+      ),
+    );
     const branchName = RL.el('span');
-    const branch = RL.el('span', { className: 'rl-tree__branch', title: RL.t('treeBranch') }, RL.icon('branch', 12), branchName);
+    const branch = RL.el(
+      'span',
+      { className: 'rl-tree__branch', title: RL.t('treeBranch') },
+      RL.icon('branch', 12),
+      branchName,
+    );
     const count = RL.el('span', { className: 'rl-tree__count' });
 
     const search = RL.el('input', {
@@ -64,15 +91,33 @@
       autocomplete: 'off',
     });
     const body = RL.el('div', { className: 'rl-tree__body', role: 'tree', 'aria-label': RL.t('treeLabel') });
-    const results = RL.el('div', { className: 'rl-tree__results', role: 'listbox', 'aria-label': RL.t('treeSearch'), hidden: true });
+    const results = RL.el('div', {
+      className: 'rl-tree__results',
+      role: 'listbox',
+      'aria-label': RL.t('treeSearch'),
+      hidden: true,
+    });
     const status = RL.el('div', { className: 'rl-tree__status', 'aria-live': 'polite' });
-    const resizer = RL.el('div', { className: 'rl-tree__resizer', role: 'separator', 'aria-orientation': 'vertical', title: RL.t('treeResize') });
+    const resizer = RL.el('div', {
+      className: 'rl-tree__resizer',
+      role: 'separator',
+      'aria-orientation': 'vertical',
+      title: RL.t('treeResize'),
+    });
     const refreshBtn = iconButton('sync', RL.t('treeRefresh'), refresh);
     refreshBtn.classList.add('rl-tree__refresh');
     // Fareyle üzerine gelinen / klavyeyle odaklanan satırın sağında tek bir "⋯" (işlemler) düğmesi
     const rowAction = RL.el(
       'button',
-      { className: 'rl-rowaction', type: 'button', tabIndex: -1, title: RL.t('treeRowMenu'), 'aria-label': RL.t('treeRowMenu'), 'aria-haspopup': 'menu', hidden: true },
+      {
+        className: 'rl-rowaction',
+        type: 'button',
+        tabIndex: -1,
+        title: RL.t('treeRowMenu'),
+        'aria-label': RL.t('treeRowMenu'),
+        'aria-haspopup': 'menu',
+        hidden: true,
+      },
       RL.icon('kebab', 14),
     );
     const menu = RL.el('div', { className: 'rl-menu', role: 'menu', 'aria-label': RL.t('treeRowMenu'), hidden: true });
@@ -114,11 +159,20 @@
 
     const toggle = RL.el(
       'button',
-      { className: 'rl-tree-toggle', type: 'button', title: RL.t('treeShow'), 'aria-label': RL.t('treeShow'), on: { click: () => setOpen(true) } },
+      {
+        className: 'rl-tree-toggle',
+        type: 'button',
+        title: RL.t('treeShow'),
+        'aria-label': RL.t('treeShow'),
+        on: { click: () => setOpen(true) },
+      },
       RL.icon('sidebar'),
     );
 
-    search.addEventListener('input', RL.debounce(() => runSearch(search.value), 80));
+    search.addEventListener(
+      'input',
+      RL.debounce(() => runSearch(search.value), 80),
+    );
     search.addEventListener('keydown', onSearchKey);
     body.addEventListener('keydown', onTreeKey);
     results.addEventListener('keydown', onResultsKey);
@@ -150,7 +204,26 @@
       togglePin(btn.dataset.path);
     });
 
-    return { panel, toggle, title, avatar, owner, repo, branchName, count, search, body, results, status, toast, rowAction, refreshBtn, menu, pins, pinsList };
+    return {
+      panel,
+      toggle,
+      title,
+      avatar,
+      owner,
+      repo,
+      branchName,
+      count,
+      search,
+      body,
+      results,
+      status,
+      toast,
+      rowAction,
+      refreshBtn,
+      menu,
+      pins,
+      pinsList,
+    };
   }
 
   function mount() {
@@ -323,9 +396,19 @@
     setStatus('');
     els.count.textContent = '';
     els.body.removeAttribute('aria-busy');
-    const actions = RL.el('div', { className: 'rl-tree__actions' }, RL.el('button', { className: 'rl-btn', type: 'button', on: { click: () => reload() } }, RL.t('retry')));
+    const actions = RL.el(
+      'div',
+      { className: 'rl-tree__actions' },
+      RL.el('button', { className: 'rl-btn', type: 'button', on: { click: () => reload() } }, RL.t('retry')),
+    );
     if (['rate_limited', 'not_found', 'bad_token'].includes(error?.code)) {
-      actions.append(RL.el('button', { className: 'rl-btn rl-btn--ghost', type: 'button', on: { click: openOptions } }, RL.t('openSettings')));
+      actions.append(
+        RL.el(
+          'button',
+          { className: 'rl-btn rl-btn--ghost', type: 'button', on: { click: openOptions } },
+          RL.t('openSettings'),
+        ),
+      );
     }
     setBody(RL.el('div', { className: 'rl-tree__error', role: 'alert' }, RL.el('p', {}, RL.errorText(error)), actions));
   }
@@ -379,7 +462,11 @@
         RL.el('span', { className: 'rl-name' }, node.name),
       );
       summary.style.setProperty('--rl-depth', depth);
-      const details = RL.el('details', { className: 'rl-dir', dataset: { path: node.path, depth: String(depth) } }, summary);
+      const details = RL.el(
+        'details',
+        { className: 'rl-dir', dataset: { path: node.path, depth: String(depth) } },
+        summary,
+      );
       state.nodes.set(details, node);
       return details;
     }
@@ -616,7 +703,8 @@
     els.menu.hidden = true;
     els.rowAction.removeAttribute('aria-expanded');
     document.removeEventListener('pointerdown', menuOutside, true);
-    if (restoreFocus && menuReturn?.isConnected && menuReturn !== document.body) menuReturn.focus({ preventScroll: true });
+    if (restoreFocus && menuReturn?.isConnected && menuReturn !== document.body)
+      menuReturn.focus({ preventScroll: true });
     menuReturn = null;
   }
 
@@ -713,14 +801,25 @@
           { className: 'rl-pin', role: 'listitem' },
           RL.el(
             'a',
-            { className: 'rl-row rl-pin__link', href: fileHref(p), title: p, dataset: { path: p, kind: Core.fileKind(name) } },
+            {
+              className: 'rl-row rl-pin__link',
+              href: fileHref(p),
+              title: p,
+              dataset: { path: p, kind: Core.fileKind(name) },
+            },
             RL.icon('file', 16, 'rl-ic-file'),
             RL.el('span', { className: 'rl-name' }, name),
             slash > 0 ? RL.el('span', { className: 'rl-dirname' }, p.slice(0, slash)) : null,
           ),
           RL.el(
             'button',
-            { className: 'rl-pin__remove', type: 'button', title: RL.t('treeUnpin'), 'aria-label': `${RL.t('treeUnpin')}: ${name}`, dataset: { path: p } },
+            {
+              className: 'rl-pin__remove',
+              type: 'button',
+              title: RL.t('treeUnpin'),
+              'aria-label': `${RL.t('treeUnpin')}: ${name}`,
+              dataset: { path: p },
+            },
             RL.icon('x', 14),
           ),
         );
@@ -787,10 +886,22 @@
         const inName = Core.matchRanges(name, query).length > 0;
         return RL.el(
           'a',
-          { className: 'rl-result', href: fileHref(p), role: 'option', title: p, dataset: { kind: Core.fileKind(name) } },
+          {
+            className: 'rl-result',
+            href: fileHref(p),
+            role: 'option',
+            title: p,
+            dataset: { kind: Core.fileKind(name) },
+          },
           RL.icon('file', 16, 'rl-ic-file'),
           RL.el('span', { className: 'rl-name' }, inName ? highlighted(name, query) : name),
-          slash > 0 ? RL.el('span', { className: 'rl-dirname' }, inName ? p.slice(0, slash) : highlighted(p.slice(0, slash), query)) : null,
+          slash > 0
+            ? RL.el(
+                'span',
+                { className: 'rl-dirname' },
+                inName ? p.slice(0, slash) : highlighted(p.slice(0, slash), query),
+              )
+            : null,
         );
       }),
     );

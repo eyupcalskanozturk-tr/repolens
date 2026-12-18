@@ -14,9 +14,9 @@ const problems = [];
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 const walk = (dir) =>
-  fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((d) =>
-    d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)],
-  );
+  fs
+    .readdirSync(path.join(root, dir), { withFileTypes: true })
+    .flatMap((d) => (d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]));
 
 // 1) JS sözdizimi
 for (const f of [...walk('src'), ...walk('scripts'), ...walk('tests')].filter((f) => /\.m?js$/.test(f))) {
@@ -38,7 +38,8 @@ const referenced = [
   manifest.options_ui.page,
   ...manifest.content_scripts.flatMap((c) => [...(c.js || []), ...(c.css || [])]),
 ];
-for (const f of referenced) if (!fs.existsSync(path.join(root, f))) problems.push(`Manifest'te olup bulunmayan dosya: ${f}`);
+for (const f of referenced)
+  if (!fs.existsSync(path.join(root, f))) problems.push(`Manifest'te olup bulunmayan dosya: ${f}`);
 
 // 3) i18n
 const en = JSON.parse(read('_locales/en/messages.json'));
@@ -46,7 +47,12 @@ const tr = JSON.parse(read('_locales/tr/messages.json'));
 for (const k of Object.keys(en)) if (!tr[k]) problems.push(`tr eksik: ${k}`);
 for (const k of Object.keys(tr)) if (!en[k]) problems.push(`en eksik: ${k}`);
 
-const source = [...walk('src').filter((f) => /\.(js|html)$/.test(f)).map(read), read('manifest.json')].join('\n');
+const source = [
+  ...walk('src')
+    .filter((f) => /\.(js|html)$/.test(f))
+    .map(read),
+  read('manifest.json'),
+].join('\n');
 const used = new Set([
   ...[...source.matchAll(/\bt\('([A-Za-z]\w*)'/g)].map((m) => m[1]),
   ...[...source.matchAll(/data-i18n="(\w+)"/g)].map((m) => m[1]),

@@ -41,7 +41,12 @@
     const clone = item('download', RL.t('vscodeClone'), RL.t('vscodeCloneHint'));
     clone.removeAttribute('target');
     const menu = RL.el('div', { className: 'rl-vscode__menu', role: 'menu', hidden: true }, web, dev, clone);
-    const root = RL.el('div', { className: 'rl-vscode', id: 'rl-vscode' }, menu, RL.el('div', { className: 'rl-vscode__pill' }, main, caret));
+    const root = RL.el(
+      'div',
+      { className: 'rl-vscode', id: 'rl-vscode' },
+      menu,
+      RL.el('div', { className: 'rl-vscode__pill' }, main, caret),
+    );
 
     const setMenu = (open) => {
       menu.hidden = !open;

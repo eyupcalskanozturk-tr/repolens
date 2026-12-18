@@ -19,7 +19,9 @@ function walk(rel) {
   return fs.readdirSync(abs).flatMap((n) => (SKIP.has(n) ? [] : walk(path.join(rel, n))));
 }
 
-const files = INCLUDE.flatMap(walk).map((f) => f.split(path.sep).join('/')).sort();
+const files = INCLUDE.flatMap(walk)
+  .map((f) => f.split(path.sep).join('/'))
+  .sort();
 
 // Minimal ZIP yazıcı (deflate + merkezi dizin)
 const locals = [];

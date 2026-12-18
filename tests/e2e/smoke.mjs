@@ -50,17 +50,28 @@ try {
   page.on('console', (m) => m.type() === 'error' && /RepoLens|rl-/.test(m.text()) && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
   const warnings = [];
-  page.on('console', (m) => m.type() === 'warning' && /RepoLens/.test(m.text()) && warnings.push(m.text().slice(0, 300)));
+  page.on(
+    'console',
+    (m) => m.type() === 'warning' && /RepoLens/.test(m.text()) && warnings.push(m.text().slice(0, 300)),
+  );
 
   // ① + ② + ③ repo ana sayfası
   await page.goto(`https://github.com/${REPO}`, { waitUntil: 'domcontentloaded' });
   // GitHub "About" bölümünü dar ve geniş düzen için iki kez çizer; biri gizlidir → "attached" bekle.
-  const badges = await page.waitForSelector('.rl-badges .rl-stat', { state: 'attached', timeout: 20000 }).catch(() => null);
+  const badges = await page
+    .waitForSelector('.rl-badges .rl-stat', { state: 'attached', timeout: 20000 })
+    .catch(() => null);
   const badgeTexts = await page.$$eval('.rl-badges', (boxes) => {
     const box = boxes.find((b) => b.getClientRects().length) || boxes[0];
-    return box ? [...box.querySelectorAll('.rl-stat')].map((x) => x.querySelector('.rl-stat__num').textContent.trim()) : [];
+    return box
+      ? [...box.querySelectorAll('.rl-stat')].map((x) => x.querySelector('.rl-stat__num').textContent.trim())
+      : [];
   });
-  check('① Rozetler eklendi', !!badges && badgeTexts.length === 6, badgeTexts.slice(0, 6).join(' | ') || warnings.join(' / '));
+  check(
+    '① Rozetler eklendi',
+    !!badges && badgeTexts.length === 6,
+    badgeTexts.slice(0, 6).join(' | ') || warnings.join(' / '),
+  );
   const visibleBadges = await page.$$eval('.rl-badges', (n) => n.filter((x) => x.getClientRects().length).length);
   check('① Rozetler görünür', visibleBadges >= 1, `${visibleBadges} görünür kutu`);
 
@@ -68,7 +79,11 @@ try {
   const count = await page.textContent('#rl-tree .rl-tree__count').catch(() => '');
   check('② Dosya ağacı yüklendi', !!tree, count);
   const kinds = await page.$$eval('#rl-tree a.rl-file', (n) => [...new Set(n.map((a) => a.dataset.kind))]);
-  check('② Dosya türü renkleri', kinds.some((k) => k !== 'file'), kinds.join(', '));
+  check(
+    '② Dosya türü renkleri',
+    kinds.some((k) => k !== 'file'),
+    kinds.join(', '),
+  );
   const bodyMargin = await page.evaluate(() => getComputedStyle(document.body).marginLeft);
   check('② Sayfa içeriği panel kadar sağa kaydı', parseInt(bodyMargin, 10) >= 200, bodyMargin);
 
@@ -133,8 +148,12 @@ try {
   // ② Sabitle → üstte listelenir, kaldır → kaybolur
   await openRowMenu();
   await page.click('#rl-tree .rl-menu__item:nth-child(4)');
-  await page.waitForSelector('#rl-tree .rl-pins:not([hidden]) a[data-path="package.json"]', { timeout: 3000 }).catch(() => {});
-  const pinned = await page.$$eval('#rl-tree .rl-pins:not([hidden]) .rl-pin__link', (n) => n.map((x) => x.dataset.path));
+  await page
+    .waitForSelector('#rl-tree .rl-pins:not([hidden]) a[data-path="package.json"]', { timeout: 3000 })
+    .catch(() => {});
+  const pinned = await page.$$eval('#rl-tree .rl-pins:not([hidden]) .rl-pin__link', (n) =>
+    n.map((x) => x.dataset.path),
+  );
   check('② Dosya sabitlendi', pinned.length === 1 && pinned[0] === 'package.json', pinned.join(', '));
   await page.waitForSelector('#rl-tree .rl-tree__toast[hidden]', { timeout: 4000 }).catch(() => {});
   await openRowMenu();
@@ -152,18 +171,29 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#rl-tree a.rl-file', { timeout: 15000 });
   await page.waitForTimeout(800);
-  const reopened = await page.$eval(`#rl-tree details.rl-dir[data-path="${dirPath}"]`, (d) => d.open).catch(() => false);
+  const reopened = await page
+    .$eval(`#rl-tree details.rl-dir[data-path="${dirPath}"]`, (d) => d.open)
+    .catch(() => false);
   check('② Açık klasörler hatırlanıyor', reopened, dirPath);
 
   // ② Yenile düğmesi
   await page.click('#rl-tree .rl-tree__refresh');
-  await page.waitForFunction(() => !document.querySelector('#rl-tree .rl-tree__refresh[aria-busy]') && document.querySelector('#rl-tree a.rl-file'), null, { timeout: 15000 });
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('#rl-tree .rl-tree__refresh[aria-busy]') && document.querySelector('#rl-tree a.rl-file'),
+    null,
+    { timeout: 15000 },
+  );
   check('② Yenile düğmesi ağacı yeniden yüklüyor', true);
 
   // ③ menü
   await page.click('#rl-vscode .rl-vscode__caret');
   const menuItems = await page.$$eval('#rl-vscode .rl-vscode__item', (n) => n.map((x) => x.href));
-  check('③ Menü: vscode.dev / github.dev / klon', menuItems.length === 3 && menuItems[2].startsWith('vscode://'), menuItems.map((h) => h.split('/')[2] || h.slice(0, 20)).join(', '));
+  check(
+    '③ Menü: vscode.dev / github.dev / klon',
+    menuItems.length === 3 && menuItems[2].startsWith('vscode://'),
+    menuItems.map((h) => h.split('/')[2] || h.slice(0, 20)).join(', '),
+  );
   await page.screenshot({ path: path.join(shots, '4-vscode-menu.png') });
   await page.keyboard.press('Escape');
 
@@ -185,7 +215,16 @@ try {
   // Stabilite: başka bir repoya SPA geçişi → ağaç yeni repoya geçmeli
   const OTHER = process.env.OTHER || 'sindresorhus/ky';
   await page.goto(`https://github.com/${OTHER}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction((o) => document.querySelector('#rl-tree .rl-tree__repo')?.title === o && document.querySelector('#rl-tree a.rl-file') && document.querySelector('.rl-badges')?.dataset.key === o, OTHER, { timeout: 20000 }).catch(() => {});
+  await page
+    .waitForFunction(
+      (o) =>
+        document.querySelector('#rl-tree .rl-tree__repo')?.title === o &&
+        document.querySelector('#rl-tree a.rl-file') &&
+        document.querySelector('.rl-badges')?.dataset.key === o,
+      OTHER,
+      { timeout: 20000 },
+    )
+    .catch(() => {});
   const treeRepo = await page.$eval('#rl-tree .rl-tree__repo', (n) => n.title).catch(() => '');
   const badgeKey = await page.$eval('.rl-badges', (n) => n.dataset.key).catch(() => '');
   const diag = await page.evaluate(() => ({
@@ -193,7 +232,11 @@ try {
     badges: document.querySelectorAll('.rl-badges').length,
     url: location.pathname,
   }));
-  check('Stabilite: repo değişince ağaç + rozetler güncellendi', treeRepo === OTHER && badgeKey === OTHER, `${treeRepo} / ${badgeKey} ${JSON.stringify(diag)} ${warnings.join(' / ')}`);
+  check(
+    'Stabilite: repo değişince ağaç + rozetler güncellendi',
+    treeRepo === OTHER && badgeKey === OTHER,
+    `${treeRepo} / ${badgeKey} ${JSON.stringify(diag)} ${warnings.join(' / ')}`,
+  );
   const dupes = await page.$$eval('#rl-tree, #rl-vscode', (n) => n.length);
   check('Stabilite: çift eleman yok', dupes === 2, `${dupes}`);
 
@@ -204,7 +247,13 @@ try {
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(shots, '7-dark-blob.png') });
   await page.goto(`https://github.com/${REPO}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => [...document.querySelectorAll('.rl-badges .rl-stat')].some((n) => n.getClientRects().length), null, { timeout: 20000 }).catch(() => {});
+  await page
+    .waitForFunction(
+      () => [...document.querySelectorAll('.rl-badges .rl-stat')].some((n) => n.getClientRects().length),
+      null,
+      { timeout: 20000 },
+    )
+    .catch(() => {});
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(shots, '8-dark-home.png') });
   const darkBadge = await page.$$eval('.rl-badges', (b) => {
@@ -219,13 +268,22 @@ try {
   await narrow.setViewportSize({ width: 900, height: 800 });
   await narrow.goto(`https://github.com/${REPO}`, { waitUntil: 'domcontentloaded' });
   await narrow.waitForSelector('.rl-tree-toggle', { state: 'attached', timeout: 10000 }).catch(() => {});
-  const narrowState = await narrow.evaluate(() => ({ panelHidden: document.getElementById('rl-tree')?.hidden, margin: getComputedStyle(document.body).marginLeft }));
-  check('Dar ekran: panel kapalı, içerik kaymıyor', narrowState.panelHidden === true && narrowState.margin === '0px', JSON.stringify(narrowState));
+  const narrowState = await narrow.evaluate(() => ({
+    panelHidden: document.getElementById('rl-tree')?.hidden,
+    margin: getComputedStyle(document.body).marginLeft,
+  }));
+  check(
+    'Dar ekran: panel kapalı, içerik kaymıyor',
+    narrowState.panelHidden === true && narrowState.margin === '0px',
+    JSON.stringify(narrowState),
+  );
   await narrow.close();
 
   // ④ profil
   await page.goto(`https://github.com/${USER}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('.ContributionCalendar-day[data-level="4"], .ContributionCalendar-day[data-level="3"]', { timeout: 20000 });
+  await page.waitForSelector('.ContributionCalendar-day[data-level="4"], .ContributionCalendar-day[data-level="3"]', {
+    timeout: 20000,
+  });
   const colors = await page.evaluate(() =>
     [1, 2, 3, 4].map((l) => {
       const d = document.querySelector(`.ContributionCalendar-day[data-level="${l}"]`);
@@ -257,9 +315,15 @@ try {
   await popup.waitForSelector('#here-repo:not([hidden])', { timeout: 10000 }).catch(() => {});
   const hereName = await popup.textContent('#here-name').catch(() => '');
   const hereVs = await popup.getAttribute('#here-vscode', 'href').catch(() => '');
-  check('Popup: bu sayfa kartı', hereName === REPO && hereVs?.endsWith('/blob/main/package.json'), `${hereName} → ${hereVs}`);
+  check(
+    'Popup: bu sayfa kartı',
+    hereName === REPO && hereVs?.endsWith('/blob/main/package.json'),
+    `${hereName} → ${hereVs}`,
+  );
   await popup.waitForSelector('#features li');
-  await popup.waitForFunction(() => document.getElementById('rate-text').textContent !== '—', null, { timeout: 10000 }).catch(() => {});
+  await popup
+    .waitForFunction(() => document.getElementById('rate-text').textContent !== '—', null, { timeout: 10000 })
+    .catch(() => {});
   const feats = await popup.$$eval('#features li', (n) => n.length);
   const rate = await popup.textContent('#rate-text');
   check('Popup: 4 özellik anahtarı + API limiti', feats === 4 && /\d/.test(rate), rate);

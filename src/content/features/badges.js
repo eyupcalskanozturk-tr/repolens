@@ -37,7 +37,12 @@
     return RL.el(
       href ? 'a' : 'div',
       { className: 'rl-stat', href: href || null, title, role: 'listitem' },
-      RL.el('span', { className: 'rl-stat__value' }, RL.icon(icon, 14), RL.el('span', { className: 'rl-stat__num' }, value)),
+      RL.el(
+        'span',
+        { className: 'rl-stat__value' },
+        RL.icon(icon, 14),
+        RL.el('span', { className: 'rl-stat__num' }, value),
+      ),
       RL.el('span', { className: 'rl-stat__label' }, label),
     );
   }
@@ -112,10 +117,13 @@
       const res = await ctx.repo;
       if (!res?.ok || ctx.signal.aborted) return;
 
-      const targets = await RL.waitFor(() => {
-        const t = findTargets();
-        return t.length ? t : null;
-      }, { timeout: 8000, signal: ctx.signal });
+      const targets = await RL.waitFor(
+        () => {
+          const t = findTargets();
+          return t.length ? t : null;
+        },
+        { timeout: 8000, signal: ctx.signal },
+      );
       if (!targets || ctx.signal.aborted) return;
 
       for (const { section, after } of targets) {

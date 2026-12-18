@@ -11,16 +11,19 @@
   const DEFAULTS = { badges: true, tree: true, vscode: true, gold: true };
   // Octicons (MIT) yolları
   const ICONS = {
-    badges: 'M1.5 1.75V13.5h13.75a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1-.75-.75V1.75a.75.75 0 0 1 1.5 0Zm14.28 2.53-5.25 5.25a.75.75 0 0 1-1.06 0L7 7.06 4.28 9.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.25-3.25a.75.75 0 0 1 1.06 0L10 7.94l4.72-4.72a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z',
+    badges:
+      'M1.5 1.75V13.5h13.75a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1-.75-.75V1.75a.75.75 0 0 1 1.5 0Zm14.28 2.53-5.25 5.25a.75.75 0 0 1-1.06 0L7 7.06 4.28 9.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.25-3.25a.75.75 0 0 1 1.06 0L10 7.94l4.72-4.72a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042Z',
     tree: 'M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z',
-    vscode: 'M9.504.43a1.516 1.516 0 0 1 2.437 1.713L10.415 5.5h2.123c1.57 0 2.346 1.909 1.22 3.004l-7.34 7.142a1.249 1.249 0 0 1-.871.354h-.302a1.25 1.25 0 0 1-1.157-1.723L5.633 10.5H3.462c-1.57 0-2.346-1.909-1.22-3.004L9.503.429Z',
+    vscode:
+      'M9.504.43a1.516 1.516 0 0 1 2.437 1.713L10.415 5.5h2.123c1.57 0 2.346 1.909 1.22 3.004l-7.34 7.142a1.249 1.249 0 0 1-.871.354h-.302a1.25 1.25 0 0 1-1.157-1.723L5.633 10.5H3.462c-1.57 0-2.346-1.909-1.22-3.004L9.503.429Z',
     gold: 'M1 2.75C1 1.784 1.784 1 2.75 1h2.5C6.216 1 7 1.784 7 2.75v2.5A1.75 1.75 0 0 1 5.25 7h-2.5A1.75 1.75 0 0 1 1 5.25Zm8 0C9 1.784 9.784 1 10.75 1h2.5c.966 0 1.75.784 1.75 1.75v2.5A1.75 1.75 0 0 1 13.25 7h-2.5A1.75 1.75 0 0 1 9 5.25Zm-8 8C1 9.784 1.784 9 2.75 9h2.5C6.216 9 7 9.784 7 10.75v2.5A1.75 1.75 0 0 1 5.25 15h-2.5A1.75 1.75 0 0 1 1 13.25Zm8 0C9 9.784 9.784 9 10.75 9h2.5c.966 0 1.75.784 1.75 1.75v2.5A1.75 1.75 0 0 1 13.25 15h-2.5A1.75 1.75 0 0 1 9 13.25Z',
   };
   const FEATURES = ['badges', 'tree', 'vscode', 'gold'].map((key) => ({ key }));
   const STAT_ICONS = {
     star: 'M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z',
     fork: 'M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z',
-    issue: 'M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z',
+    issue:
+      'M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z',
     push: 'm.427 1.927 1.215 1.215a8.002 8.002 0 1 1-1.6 5.685.75.75 0 1 1 1.493-.154 6.5 6.5 0 1 0 1.18-4.458l1.358 1.358A.25.25 0 0 1 3.896 6H.25A.25.25 0 0 1 0 5.75V2.104a.25.25 0 0 1 .427-.177ZM7.75 4a.75.75 0 0 1 .75.75v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5A.75.75 0 0 1 7.75 4Z',
   };
   const Core = window.RepoLensCore;
@@ -54,8 +57,7 @@
   $('token').setAttribute('aria-labelledby', 'token-summary');
   $('version').textContent = `v${chrome.runtime.getManifest().version}`;
 
-  const send = (msg) =>
-    chrome.runtime.sendMessage(msg).catch(() => ({ ok: false, error: { code: 'internal' } }));
+  const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => ({ ok: false, error: { code: 'internal' } }));
 
   // ---- Özellik anahtarları ---------------------------------------------------------
 
@@ -81,7 +83,9 @@
         li.className = 'feature';
         const label = document.createElement('label');
         label.htmlFor = id;
-        const badge = Object.assign(document.createElement('span'), { className: `feature__icon feature__icon--${key}` });
+        const badge = Object.assign(document.createElement('span'), {
+          className: `feature__icon feature__icon--${key}`,
+        });
         badge.append(svgIcon(ICONS[key]));
         const text = document.createElement('span');
         text.className = 'feature__text';
@@ -90,7 +94,10 @@
           Object.assign(document.createElement('small'), { textContent: t(`feat_${key}_desc`) }),
         );
         const sw = Object.assign(document.createElement('span'), { className: 'switch' });
-        sw.append(input, Object.assign(document.createElement('span'), { className: 'switch__track', ariaHidden: 'true' }));
+        sw.append(
+          input,
+          Object.assign(document.createElement('span'), { className: 'switch__track', ariaHidden: 'true' }),
+        );
         label.append(badge, text, sw);
         li.append(label);
         return li;
@@ -152,7 +159,10 @@
       stat('fork', Core.formatCount(d.forks_count, locale), t('statForks')),
       stat('issue', Core.formatCount(d.open_issues_count, locale), t('statOpen')),
     );
-    $('here-meta').replaceChildren(svgIcon(STAT_ICONS.push), `${capitalize(t('statPush'))}: ${Core.relativeTime(d.pushed_at, Date.now(), locale)}`);
+    $('here-meta').replaceChildren(
+      svgIcon(STAT_ICONS.push),
+      `${capitalize(t('statPush'))}: ${Core.relativeTime(d.pushed_at, Date.now(), locale)}`,
+    );
     $('here-vscode').href = Core.editorUrls(route).vscodeDev;
     $('here-clone').addEventListener('click', async () => {
       const url = d.clone_url || `https://github.com/${full}.git`;

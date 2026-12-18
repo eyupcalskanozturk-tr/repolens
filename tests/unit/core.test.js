@@ -42,9 +42,15 @@ test('buildTree: klasörler önce, doğal sıralama, ara klasörler oluşturulur
     { path: 'deep/a/b/c.txt', type: 'blob' }, // ara klasör kayıtları olmadan
     { path: 'vendor/lib', type: 'commit' },
   ]);
-  assert.deepEqual(root.children.map((c) => c.name), ['deep', 'src', 'vendor', 'README.md']);
+  assert.deepEqual(
+    root.children.map((c) => c.name),
+    ['deep', 'src', 'vendor', 'README.md'],
+  );
   const src = root.children[1];
-  assert.deepEqual(src.children.map((c) => c.name), ['components', 'file2.js', 'file10.js']);
+  assert.deepEqual(
+    src.children.map((c) => c.name),
+    ['components', 'file2.js', 'file10.js'],
+  );
   assert.equal(src.children[0].sha, 'abc');
   assert.equal(root.children[0].children[0].children[0].children[0].path, 'deep/a/b/c.txt');
   assert.equal(root.children[2].children[0].type, 'commit');
@@ -63,7 +69,13 @@ test('childrenFromShallow: tembel klasörler children=null', () => {
     { path: 'b.js', type: 'blob', sha: '1' },
     { path: 'lib', type: 'tree', sha: '2' },
   ]);
-  assert.deepEqual(kids.map((k) => [k.path, k.type]), [['src/lib', 'tree'], ['src/b.js', 'blob']]);
+  assert.deepEqual(
+    kids.map((k) => [k.path, k.type]),
+    [
+      ['src/lib', 'tree'],
+      ['src/b.js', 'blob'],
+    ],
+  );
   assert.equal(kids[0].children, null);
 });
 
@@ -96,9 +108,15 @@ test('editorUrls: dosya, klasör, PR ve diğer sayfalar', () => {
   assert.equal(blob.githubDev, 'https://github.dev/a/b/blob/main/src/x.js');
   assert.equal(blob.clone, 'vscode://vscode.git/clone?url=https%3A%2F%2Fgithub.com%2Fa%2Fb.git');
 
-  assert.equal(Core.editorUrls(Core.parseRoute('/a/b/pull/42/files')).vscodeDev, 'https://vscode.dev/github/a/b/pull/42');
+  assert.equal(
+    Core.editorUrls(Core.parseRoute('/a/b/pull/42/files')).vscodeDev,
+    'https://vscode.dev/github/a/b/pull/42',
+  );
   assert.equal(Core.editorUrls(Core.parseRoute('/a/b/issues/7')).vscodeDev, 'https://vscode.dev/github/a/b');
-  assert.equal(Core.editorUrls(Core.parseRoute('/a/b/blob/main/my file.js')).vscodeDev, 'https://vscode.dev/github/a/b/blob/main/my%20file.js');
+  assert.equal(
+    Core.editorUrls(Core.parseRoute('/a/b/blob/main/my file.js')).vscodeDev,
+    'https://vscode.dev/github/a/b/blob/main/my%20file.js',
+  );
 });
 
 test('isAllowedApiPath: yalnızca izin verilen API yolları', () => {
@@ -129,7 +147,13 @@ test('fileKind: uzantı ve özel dosya adları', () => {
 
 test('matchRanges: ardışık ve alt dizi vurgusu', () => {
   assert.deepEqual(Core.matchRanges('Navbar.jsx', 'bar'), [[3, 6]]);
-  assert.deepEqual(Core.matchRanges('src/nav/index.js', 'snidx'), [[0, 1], [4, 5], [8, 9], [10, 11], [12, 13]]);
+  assert.deepEqual(Core.matchRanges('src/nav/index.js', 'snidx'), [
+    [0, 1],
+    [4, 5],
+    [8, 9],
+    [10, 11],
+    [12, 13],
+  ]);
   assert.deepEqual(Core.matchRanges('abc', 'zz'), []);
   assert.deepEqual(Core.matchRanges('abc', ''), []);
 });
@@ -146,7 +170,10 @@ test('formatBytes ve dosya boyutu ağaca taşınır', () => {
   assert.equal(Core.formatBytes(250 * 1024, 'en'), '250 KB');
   assert.equal(Core.formatBytes(3 * 1024 * 1024, 'en'), '3 MB');
   assert.equal(Core.formatBytes(undefined, 'en'), '');
-  const root = Core.buildTree([{ path: 'a.js', type: 'blob', size: 10 }, { path: 'b.js', type: 'blob' }]);
+  const root = Core.buildTree([
+    { path: 'a.js', type: 'blob', size: 10 },
+    { path: 'b.js', type: 'blob' },
+  ]);
   assert.equal(root.children[0].size, 10);
   assert.equal('size' in root.children[1], false);
   assert.equal(Core.childrenFromShallow('', [{ path: 'x', type: 'blob', size: 7 }])[0].size, 7);

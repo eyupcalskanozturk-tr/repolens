@@ -11,19 +11,64 @@
 
   /** github.com'da kullanıcı/repo adı olamayacak ilk yol parçaları. */
   const RESERVED = new Set([
-    'about', 'account', 'apps', 'blog', 'business', 'codespaces', 'collections',
-    'contact', 'copilot', 'customer-stories', 'dashboard', 'discussions', 'enterprise',
-    'events', 'explore', 'features', 'github-copilot', 'issues', 'join', 'login',
-    'logout', 'marketplace', 'mobile', 'models', 'new', 'nonprofit', 'notifications',
-    'organizations', 'orgs', 'password_reset', 'pricing', 'pulls', 'readme',
-    'resources', 'search', 'security', 'sessions', 'settings', 'signup', 'site',
-    'solutions', 'sponsors', 'stars', 'team', 'topics', 'trending', 'users', 'watching',
+    'about',
+    'account',
+    'apps',
+    'blog',
+    'business',
+    'codespaces',
+    'collections',
+    'contact',
+    'copilot',
+    'customer-stories',
+    'dashboard',
+    'discussions',
+    'enterprise',
+    'events',
+    'explore',
+    'features',
+    'github-copilot',
+    'issues',
+    'join',
+    'login',
+    'logout',
+    'marketplace',
+    'mobile',
+    'models',
+    'new',
+    'nonprofit',
+    'notifications',
+    'organizations',
+    'orgs',
+    'password_reset',
+    'pricing',
+    'pulls',
+    'readme',
+    'resources',
+    'search',
+    'security',
+    'sessions',
+    'settings',
+    'signup',
+    'site',
+    'solutions',
+    'sponsors',
+    'stars',
+    'team',
+    'topics',
+    'trending',
+    'users',
+    'watching',
   ]);
 
   const NAME_RE = /^[A-Za-z0-9_.-]+$/;
 
   function safeDecode(s) {
-    try { return decodeURIComponent(s); } catch { return s; }
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s;
+    }
   }
 
   /**
@@ -33,7 +78,10 @@
    *          | {kind:'profile', user:string} | {kind:'other'}}
    */
   function parseRoute(pathname) {
-    const parts = String(pathname || '/').split('/').filter(Boolean).map(safeDecode);
+    const parts = String(pathname || '/')
+      .split('/')
+      .filter(Boolean)
+      .map(safeDecode);
     if (parts.length === 0) return { kind: 'other' };
     const [owner, repo, section, ...rest] = parts;
     if (RESERVED.has(owner.toLowerCase()) || !NAME_RE.test(owner)) return { kind: 'other' };
@@ -108,9 +156,10 @@
     return root;
   }
 
-  const collator = typeof Intl !== 'undefined'
-    ? new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
-    : { compare: (a, b) => (a < b ? -1 : a > b ? 1 : 0) };
+  const collator =
+    typeof Intl !== 'undefined'
+      ? new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+      : { compare: (a, b) => (a < b ? -1 : a > b ? 1 : 0) };
 
   function compareNodes(a, b) {
     const da = a.type === 'tree' ? 0 : 1;
@@ -158,7 +207,9 @@
    * @returns {string[]} en iyi `limit` sonuç
    */
   function searchPaths(paths, query, limit = 100) {
-    const q = String(query || '').trim().toLowerCase();
+    const q = String(query || '')
+      .trim()
+      .toLowerCase();
     if (!q) return [];
     const scored = [];
     for (const p of paths) {
@@ -195,7 +246,7 @@
     return `${nf(1).format(mb / 1024)} GB`;
   }
 
-/** Bayt cinsinden boyut (git/trees "size" alanı baytır). */
+  /** Bayt cinsinden boyut (git/trees "size" alanı baytır). */
   function formatBytes(bytes, locale = 'en') {
     if (!Number.isFinite(bytes) || bytes < 0) return '';
     if (bytes < 1024) return `${new Intl.NumberFormat(locale).format(bytes)} B`;
@@ -219,8 +270,12 @@
     const sec = Math.round((t - now) / 1000);
     const abs = Math.abs(sec);
     const units = [
-      ['year', 31536000], ['month', 2592000], ['week', 604800],
-      ['day', 86400], ['hour', 3600], ['minute', 60],
+      ['year', 31536000],
+      ['month', 2592000],
+      ['week', 604800],
+      ['day', 86400],
+      ['hour', 3600],
+      ['minute', 60],
     ];
     for (const [unit, s] of units) {
       if (abs >= s) {
@@ -272,32 +327,111 @@
    * Dosya adından ikon rengi için tür çıkarır (VS Code dosya ikonlarına benzer gruplama).
    */
   const SPECIAL_FILES = new Map([
-    ['package.json', 'npm'], ['package-lock.json', 'lock'], ['yarn.lock', 'lock'], ['pnpm-lock.yaml', 'lock'],
-    ['bun.lockb', 'lock'], ['composer.lock', 'lock'], ['cargo.lock', 'lock'],
-    ['dockerfile', 'docker'], ['docker-compose.yml', 'docker'], ['docker-compose.yaml', 'docker'],
-    ['.gitignore', 'git'], ['.gitattributes', 'git'], ['.gitmodules', 'git'],
-    ['license', 'license'], ['license.md', 'license'], ['license.txt', 'license'], ['copying', 'license'],
-    ['readme', 'readme'], ['readme.md', 'readme'], ['readme.txt', 'readme'],
+    ['package.json', 'npm'],
+    ['package-lock.json', 'lock'],
+    ['yarn.lock', 'lock'],
+    ['pnpm-lock.yaml', 'lock'],
+    ['bun.lockb', 'lock'],
+    ['composer.lock', 'lock'],
+    ['cargo.lock', 'lock'],
+    ['dockerfile', 'docker'],
+    ['docker-compose.yml', 'docker'],
+    ['docker-compose.yaml', 'docker'],
+    ['.gitignore', 'git'],
+    ['.gitattributes', 'git'],
+    ['.gitmodules', 'git'],
+    ['license', 'license'],
+    ['license.md', 'license'],
+    ['license.txt', 'license'],
+    ['copying', 'license'],
+    ['readme', 'readme'],
+    ['readme.md', 'readme'],
+    ['readme.txt', 'readme'],
     ['makefile', 'shell'],
   ]);
   const EXT_KINDS = {
-    js: 'js', mjs: 'js', cjs: 'js', jsx: 'react',
-    ts: 'ts', mts: 'ts', cts: 'ts', tsx: 'react',
-    json: 'json', jsonc: 'json', json5: 'json',
-    md: 'md', mdx: 'md', markdown: 'md', rst: 'md',
-    css: 'css', scss: 'css', sass: 'css', less: 'css',
-    html: 'html', htm: 'html', vue: 'vue', svelte: 'svelte', astro: 'html',
-    py: 'py', pyi: 'py', ipynb: 'py',
-    go: 'go', rs: 'rust', java: 'java', kt: 'java', kts: 'java', scala: 'java',
-    cs: 'cs', fs: 'cs', vb: 'cs', csproj: 'cs', sln: 'cs', xaml: 'cs',
-    php: 'php', rb: 'ruby', swift: 'swift', dart: 'dart', move: 'move', sol: 'move',
-    c: 'c', h: 'c', cpp: 'c', cc: 'c', hpp: 'c',
-    sh: 'shell', bash: 'shell', zsh: 'shell', ps1: 'shell', bat: 'shell', cmd: 'shell',
-    yml: 'yaml', yaml: 'yaml', toml: 'yaml', ini: 'yaml', env: 'yaml', xml: 'yaml', editorconfig: 'yaml',
-    png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', svg: 'image', webp: 'image', ico: 'image', avif: 'image',
-    sql: 'sql', db: 'sql', mdf: 'sql',
-    zip: 'archive', gz: 'archive', tar: 'archive', rar: 'archive', '7z': 'archive',
-    txt: 'text', log: 'text', csv: 'text',
+    js: 'js',
+    mjs: 'js',
+    cjs: 'js',
+    jsx: 'react',
+    ts: 'ts',
+    mts: 'ts',
+    cts: 'ts',
+    tsx: 'react',
+    json: 'json',
+    jsonc: 'json',
+    json5: 'json',
+    md: 'md',
+    mdx: 'md',
+    markdown: 'md',
+    rst: 'md',
+    css: 'css',
+    scss: 'css',
+    sass: 'css',
+    less: 'css',
+    html: 'html',
+    htm: 'html',
+    vue: 'vue',
+    svelte: 'svelte',
+    astro: 'html',
+    py: 'py',
+    pyi: 'py',
+    ipynb: 'py',
+    go: 'go',
+    rs: 'rust',
+    java: 'java',
+    kt: 'java',
+    kts: 'java',
+    scala: 'java',
+    cs: 'cs',
+    fs: 'cs',
+    vb: 'cs',
+    csproj: 'cs',
+    sln: 'cs',
+    xaml: 'cs',
+    php: 'php',
+    rb: 'ruby',
+    swift: 'swift',
+    dart: 'dart',
+    move: 'move',
+    sol: 'move',
+    c: 'c',
+    h: 'c',
+    cpp: 'c',
+    cc: 'c',
+    hpp: 'c',
+    sh: 'shell',
+    bash: 'shell',
+    zsh: 'shell',
+    ps1: 'shell',
+    bat: 'shell',
+    cmd: 'shell',
+    yml: 'yaml',
+    yaml: 'yaml',
+    toml: 'yaml',
+    ini: 'yaml',
+    env: 'yaml',
+    xml: 'yaml',
+    editorconfig: 'yaml',
+    png: 'image',
+    jpg: 'image',
+    jpeg: 'image',
+    gif: 'image',
+    svg: 'image',
+    webp: 'image',
+    ico: 'image',
+    avif: 'image',
+    sql: 'sql',
+    db: 'sql',
+    mdf: 'sql',
+    zip: 'archive',
+    gz: 'archive',
+    tar: 'archive',
+    rar: 'archive',
+    '7z': 'archive',
+    txt: 'text',
+    log: 'text',
+    csv: 'text',
   };
 
   function fileKind(name) {
@@ -316,7 +450,9 @@
    */
   function matchRanges(text, query) {
     const s = String(text || '').toLowerCase();
-    const q = String(query || '').trim().toLowerCase();
+    const q = String(query || '')
+      .trim()
+      .toLowerCase();
     if (!q) return [];
     const at = s.indexOf(q);
     if (at !== -1) return [[at, at + q.length]];
